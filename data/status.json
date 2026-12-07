@@ -1,0 +1,573 @@
+{
+  "updated_at": 1796593805.2250307,
+  "cameras": {
+    "shinjuku-kabukicho-2": {
+      "camera_id": "shinjuku-kabukicho-2",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.1208594,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shinjuku-kabukicho-cross": {
+      "camera_id": "shinjuku-kabukicho-cross",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.2530887,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shinjuku-pepe": {
+      "camera_id": "shinjuku-pepe",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.1168327,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shinjuku-oguard": {
+      "camera_id": "shinjuku-oguard",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.2904985,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-youtube-crossroads": {
+      "camera_id": "ts-youtube-crossroads",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.384779,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-053e8995": {
+      "camera_id": "ts-dot-053e8995",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": 1796593805.071161,
+      "last_attempt_at": 1796593805.071161,
+      "frames_seen": 2,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": 186.5,
+      "last_error": null,
+      "source_url": "https://webcams.nyctmc.org/api/cameras/053e8995-f8cb-4d02-a659-70ac7c7da5db/image",
+      "extra": {
+        "last_modified": null
+      },
+      "last_frame_age_s": 0.2
+    },
+    "ts-dot-1927b469": {
+      "camera_id": "ts-dot-1927b469",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": 1796593805.2083776,
+      "last_attempt_at": 1796593805.2083776,
+      "frames_seen": 2,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": 192.6,
+      "last_error": null,
+      "source_url": "https://webcams.nyctmc.org/api/cameras/1927b469-e2dc-4943-a70c-e6e52fd4c48c/image",
+      "extra": {
+        "last_modified": null
+      },
+      "last_frame_age_s": 0.0
+    },
+    "shibuya-center-gai-arch": {
+      "camera_id": "shibuya-center-gai-arch",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.4405177,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shibuya-abc-mart": {
+      "camera_id": "shibuya-abc-mart",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.504817,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shibuya-mcdonalds": {
+      "camera_id": "shibuya-mcdonalds",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.5574787,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shibuya-inokashira": {
+      "camera_id": "shibuya-inokashira",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": 1796593803.6008325,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 1,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": "name 'os' is not defined",
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shinjuku-kabukicho-5": {
+      "camera_id": "shinjuku-kabukicho-5",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shinjuku-jr-omoide": {
+      "camera_id": "shinjuku-jr-omoide",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shinjuku-east-cat": {
+      "camera_id": "shinjuku-east-cat",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "shinjuku-station-tbs": {
+      "camera_id": "shinjuku-station-tbs",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-youtube-north": {
+      "camera_id": "ts-youtube-north",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-youtube-duffy": {
+      "camera_id": "ts-youtube-duffy",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-youtube-skyline": {
+      "camera_id": "ts-youtube-skyline",
+      "kind": "youtube_hls",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "1920x1080"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-dbbf45f6": {
+      "camera_id": "ts-dot-dbbf45f6",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-76faba94": {
+      "camera_id": "ts-dot-76faba94",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-8cd15417": {
+      "camera_id": "ts-dot-8cd15417",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-f3d82b25": {
+      "camera_id": "ts-dot-f3d82b25",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-0c9a2836": {
+      "camera_id": "ts-dot-0c9a2836",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-19789499": {
+      "camera_id": "ts-dot-19789499",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-bc2fd2da": {
+      "camera_id": "ts-dot-bc2fd2da",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-d8122408": {
+      "camera_id": "ts-dot-d8122408",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-45cb119b": {
+      "camera_id": "ts-dot-45cb119b",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-bca4a4b0": {
+      "camera_id": "ts-dot-bca4a4b0",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-9565e94d": {
+      "camera_id": "ts-dot-9565e94d",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    },
+    "ts-dot-5c505897": {
+      "camera_id": "ts-dot-5c505897",
+      "kind": "nyc_dot_jpeg",
+      "state": "online",
+      "last_frame_at": null,
+      "last_attempt_at": null,
+      "frames_seen": 0,
+      "segments_seen": 0,
+      "consecutive_failures": 0,
+      "reconnects": 0,
+      "latency_ms": null,
+      "last_error": null,
+      "source_url": null,
+      "extra": {
+        "inventory": "verified live 2026-12-06 audit",
+        "resolution": "352x240"
+      },
+      "last_frame_age_s": null
+    }
+  }
+}

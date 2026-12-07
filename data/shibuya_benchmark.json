@@ -1,0 +1,73 @@
+{
+  "camera_id": "shibuya-center-gai-arch",
+  "frames": 8,
+  "ocr_frames": 8,
+  "mean_abs_error": 4.75,
+  "mean_relative_error": 0.396,
+  "rows": [
+    {
+      "image": "data/samples/shibuya-center-gai-arch/frame_000.jpg",
+      "operator_count": 12,
+      "yolo_count": 4,
+      "abs_error": 8,
+      "relative_error": 0.667,
+      "ocr_text": "Current number of pedestrians 12 people (male: 41%, female: 58%)\nToday's total number of pedestrians(00:00~) 2252 people\n+#Counting pedestrian traffic by Al powered by Intelligence Design |\nes ee Oe Oe ae ee ae ae A a Me ee"
+    },
+    {
+      "image": "data/samples/shibuya-center-gai-arch/frame_001.jpg",
+      "operator_count": 12,
+      "yolo_count": 5,
+      "abs_error": 7,
+      "relative_error": 0.583,
+      "ocr_text": "Current number of pedestrians 12 people (male: 41%, female: 58%)\nToday's total number of pedestrians(00:00~) 2252 people\n+#Counting pedestrian traffic by Al powered by Intelligence Design |\nler EROS QE Sa ea a, ee ee"
+    },
+    {
+      "image": "data/samples/shibuya-center-gai-arch/frame_002.jpg",
+      "operator_count": 12,
+      "yolo_count": 6,
+      "abs_error": 6,
+      "relative_error": 0.5,
+      "ocr_text": "Current number of pedestrians 12 people (male: 41%, female: 58%)\nToday's total number of pedestrians(00:00~) 2252 people\n+#Counting pedestrian traffic by Al powered by Intelligence Design |\nler On DON Sa a ee eee"
+    },
+    {
+      "image": "data/samples/shibuya-center-gai-arch/frame_003.jpg",
+      "operator_count": 12,
+      "yolo_count": 9,
+      "abs_error": 3,
+      "relative_error": 0.25,
+      "ocr_text": "Current number of pedestrians 12 people (male: 41%, female: 58%)\nToday's total number of pedestrians(00:00~) 2252 people\n+#Counting pedestrian traffic by Al powered by Intelligence Design |\nler NON, SE a, ee ee"
+    },
+    {
+      "image": "data/samples/shibuya-center-gai-arch/frame_004.jpg",
+      "operator_count": 12,
+      "yolo_count": 9,
+      "abs_error": 3,
+      "relative_error": 0.25,
+      "ocr_text": "Current number of pedestrians 12 people (male: 41%, female: 58%)\nToday's total number of pedestrians(00:00~) 2252 people\n+#Counting pedestrian traffic by Al powered by Intelligence Design |\nler ENON SES a a, ee ee"
+    },
+    {
+      "image": "data/samples/shibuya-center-gai-arch/frame_005.jpg",
+      "operator_count": 12,
+      "yolo_count": 8,
+      "abs_error": 4,
+      "relative_error": 0.333,
+      "ocr_text": "Current number of pedestrians 12 people (male: 41%, female: 58%)\nToday's total number of pedestrians(00:00~) 2252 people\n4#Counting pedestrian traffic by Al powered by Intelligence Design |\nSle IONS SS eee a, ee ae"
+    },
+    {
+      "image": "data/samples/shibuya-center-gai-arch/frame_006.jpg",
+      "operator_count": 12,
+      "yolo_count": 8,
+      "abs_error": 4,
+      "relative_error": 0.333,
+      "ocr_text": "Current number of pedestrians 12 people (male: 41%, female: 58%)\nToday's total number of pedestrians(00:00~) 2252 people\n4#Counting pedestrian traffic by Al powered by Intelligence Design |\nSwe IONS, SS ee en a, ee ee"
+    },
+    {
+      "image": "data/samples/shibuya-center-gai-arch/frame_007.jpg",
+      "operator_count": 12,
+      "yolo_count": 9,
+      "abs_error": 3,
+      "relative_error": 0.25,
+      "ocr_text": "Current number of pedestrians 12 people (male: 41%, female: 58%)\nToday's total number of pedestrians(00:00~) 2252 people\n4#Counting pedestrian traffic by Al powered by Intelligence Design |\nSwe EK re EOS Oe ee Sle"
+    }
+  ]
+}

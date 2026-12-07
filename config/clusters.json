@@ -1,0 +1,3768 @@
+{
+  "version": "1.0",
+  "generated_at": "2026-12-06T21:00:00Z",
+  "audit_source": "../docs/cctv-live-feeds-audit.md",
+  "coordinate_reference": "WGS84; FOV polygons and homographies are approximate until landmark-calibrated.",
+  "schema": {
+    "coordinates": "WGS84 longitude/latitude in decimal degrees",
+    "pixel_pts": "[[x, y], ...] source-image pixels, clockwise from near-left",
+    "gps_pts": "[[lon, lat], ...] ground points matching pixel_pts order",
+    "camera_fov_polygon": "closed GeoJSON linear ring [[lon, lat], ...]",
+    "homography": "3x3 perspective transform solved from pixel_pts -> gps_pts (local metre solve)",
+    "pose": "camera height, pitch, heading, horizontal FOV and image size used for pose-derived calibration"
+  },
+  "proxy": {
+    "env": "OVERLOOK_SOCKS_PROXY",
+    "default": "socks5h://127.0.0.1:1081",
+    "why": "YouTube rejects datacenter IPs with LOGIN_REQUIRED."
+  },
+  "clusters": {
+    "shinjuku": {
+      "id": "shinjuku",
+      "name": "Shinjuku Kabukicho",
+      "city": "Tokyo",
+      "country": "JP",
+      "center": {
+        "lat": 35.694,
+        "lon": 139.7009
+      },
+      "corridor_m": 572,
+      "camera_count": 8,
+      "hd_camera_count": 8,
+      "tiers": [
+        "identity_hd"
+      ],
+      "description": "Eight 1080p30 street cams along the station -> O-guard -> Kabukicho walking corridor.",
+      "cameras": [
+        {
+          "id": "shinjuku-oguard",
+          "name": "O-guard Crossing",
+          "operator": "Tokyo Shinjuku Live Ch",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "6dp-bvQ7RWo",
+            "watch_url": "https://www.youtube.com/watch?v=6dp-bvQ7RWo",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6935,
+          "lon": 139.7003,
+          "heading_deg": 25,
+          "fov_deg": 72,
+          "pose": {
+            "height_m": 14,
+            "pitch_deg": -14,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.7003,
+              35.6935
+            ],
+            [
+              139.7001944,
+              35.6939414
+            ],
+            [
+              139.700271,
+              35.693949
+            ],
+            [
+              139.7003483,
+              35.6939479
+            ],
+            [
+              139.7004245,
+              35.6939381
+            ],
+            [
+              139.7004984,
+              35.6939198
+            ],
+            [
+              139.7005684,
+              35.6938933
+            ],
+            [
+              139.7006332,
+              35.6938591
+            ],
+            [
+              139.7006915,
+              35.693818
+            ],
+            [
+              139.7007422,
+              35.6937706
+            ],
+            [
+              139.7007842,
+              35.693718
+            ],
+            [
+              139.7003,
+              35.6935
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                872.44
+              ],
+              [
+                96.0,
+                872.44
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.70024011718942,
+                35.69374409503145
+              ],
+              [
+                139.700568730123,
+                35.69361964542836
+              ],
+              [
+                139.70061160765943,
+                35.69364192086908
+              ],
+              [
+                139.7002335670569,
+                35.693785089327115
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          }
+        },
+        {
+          "id": "shinjuku-kabukicho-cross",
+          "name": "Kabukicho Crossing (4K)",
+          "operator": "Teikei",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "ErHJBXTmm2Q",
+            "watch_url": "https://www.youtube.com/watch?v=ErHJBXTmm2Q",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6951,
+          "lon": 139.7018,
+          "heading_deg": 215,
+          "fov_deg": 68,
+          "pose": {
+            "height_m": 16,
+            "pitch_deg": -14,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.7018,
+              35.6951
+            ],
+            [
+              139.7017903,
+              35.6946504
+            ],
+            [
+              139.7017176,
+              35.6946553
+            ],
+            [
+              139.7016464,
+              35.694668
+            ],
+            [
+              139.7015777,
+              35.6946882
+            ],
+            [
+              139.701513,
+              35.6947155
+            ],
+            [
+              139.7014532,
+              35.6947495
+            ],
+            [
+              139.7013995,
+              35.6947895
+            ],
+            [
+              139.7013527,
+              35.694835
+            ],
+            [
+              139.7013137,
+              35.6948851
+            ],
+            [
+              139.7012831,
+              35.6949389
+            ],
+            [
+              139.7018,
+              35.6951
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                897.86
+              ],
+              [
+                96.0,
+                897.86
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.70179433615522,
+                35.694809536757845
+              ],
+              [
+                139.70146585221903,
+                35.69499633284689
+              ],
+              [
+                139.70142845605585,
+                35.694982491449686
+              ],
+              [
+                139.70179111115556,
+                35.69477626357355
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          }
+        },
+        {
+          "id": "shinjuku-kabukicho-2",
+          "name": "Kabukicho Live II",
+          "operator": "Kabukicho Live Channel II",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "gFRtAAmiFbE",
+            "watch_url": "https://www.youtube.com/watch?v=gFRtAAmiFbE",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6949,
+          "lon": 139.7026,
+          "heading_deg": 250,
+          "fov_deg": 68,
+          "pose": {
+            "height_m": 15,
+            "pitch_deg": -14,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.7026,
+              35.6949
+            ],
+            [
+              139.7022746,
+              35.6945362
+            ],
+            [
+              139.7022185,
+              35.6945741
+            ],
+            [
+              139.702169,
+              35.6946177
+            ],
+            [
+              139.7021271,
+              35.6946662
+            ],
+            [
+              139.7020933,
+              35.6947187
+            ],
+            [
+              139.7020684,
+              35.6947744
+            ],
+            [
+              139.7020526,
+              35.6948322
+            ],
+            [
+              139.7020464,
+              35.6948913
+            ],
+            [
+              139.7020498,
+              35.6949505
+            ],
+            [
+              139.7020628,
+              35.6950088
+            ],
+            [
+              139.7026,
+              35.6949
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                897.86
+              ],
+              [
+                96.0,
+                897.86
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.7024033305927,
+                35.694679410577585
+              ],
+              [
+                139.7022747501885,
+                35.69496631300567
+              ],
+              [
+                139.70223686700547,
+                35.6949720146194
+              ],
+              [
+                139.70237882335857,
+                35.6946552666118
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          }
+        },
+        {
+          "id": "shinjuku-kabukicho-5",
+          "name": "Kabukicho 5-chome / Yasukuni-dori",
+          "operator": "Teikei",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "gTO_FJzv70k",
+            "watch_url": "https://www.youtube.com/watch?v=gTO_FJzv70k",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6939,
+          "lon": 139.7032,
+          "heading_deg": 300,
+          "fov_deg": 70,
+          "pose": {
+            "height_m": 18,
+            "pitch_deg": -14,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.7032,
+              35.6939
+            ],
+            [
+              139.7026484,
+              35.6938608
+            ],
+            [
+              139.702647,
+              35.6939218
+            ],
+            [
+              139.7026557,
+              35.6939824
+            ],
+            [
+              139.7026744,
+              35.6940414
+            ],
+            [
+              139.7027028,
+              35.6940979
+            ],
+            [
+              139.7027404,
+              35.6941507
+            ],
+            [
+              139.7027864,
+              35.6941989
+            ],
+            [
+              139.70284,
+              35.6942416
+            ],
+            [
+              139.7029003,
+              35.6942781
+            ],
+            [
+              139.702966,
+              35.6943075
+            ],
+            [
+              139.7032,
+              35.6939
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                884.83
+              ],
+              [
+                96.0,
+                884.83
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.70280351736562,
+                35.693870818251575
+              ],
+              [
+                139.7030328750401,
+                35.6941934521416
+              ],
+              [
+                139.70300619676902,
+                35.694233264673315
+              ],
+              [
+                139.7027477245183,
+                35.69386967549513
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          }
+        },
+        {
+          "id": "shinjuku-pepe",
+          "name": "Seibu-Shinjuku / Pepe Crossing",
+          "operator": "info shinjuku",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "lA6TaaMGgDo",
+            "watch_url": "https://www.youtube.com/watch?v=lA6TaaMGgDo",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6957,
+          "lon": 139.6997,
+          "heading_deg": 120,
+          "fov_deg": 70,
+          "pose": {
+            "height_m": 12,
+            "pitch_deg": -14,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.6997,
+              35.6957
+            ],
+            [
+              139.7002516,
+              35.6957392
+            ],
+            [
+              139.700253,
+              35.6956782
+            ],
+            [
+              139.7002443,
+              35.6956176
+            ],
+            [
+              139.7002256,
+              35.6955586
+            ],
+            [
+              139.7001972,
+              35.6955021
+            ],
+            [
+              139.7001596,
+              35.6954493
+            ],
+            [
+              139.7001136,
+              35.6954011
+            ],
+            [
+              139.70006,
+              35.6953584
+            ],
+            [
+              139.6999998,
+              35.6953219
+            ],
+            [
+              139.699934,
+              35.6952925
+            ],
+            [
+              139.6997,
+              35.6957
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                884.83
+              ],
+              [
+                96.0,
+                884.83
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.69996432788332,
+                35.69571945377667
+              ],
+              [
+                139.69981141847143,
+                35.6955043651106
+              ],
+              [
+                139.69982920417033,
+                35.69547782337855
+              ],
+              [
+                139.70000152398438,
+                35.69572021539672
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          }
+        },
+        {
+          "id": "shinjuku-jr-omoide",
+          "name": "JR Shinjuku / Omoide Yokocho",
+          "operator": "Tokyo Shinjuku Live Ch",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "GLQhbRGv5qU",
+            "watch_url": "https://www.youtube.com/watch?v=GLQhbRGv5qU",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6927,
+          "lon": 139.6993,
+          "heading_deg": 60,
+          "fov_deg": 66,
+          "pose": {
+            "height_m": 12,
+            "pitch_deg": -14,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.6993,
+              35.6927
+            ],
+            [
+              139.6995514,
+              35.6931006
+            ],
+            [
+              139.6996123,
+              35.6930713
+            ],
+            [
+              139.6996681,
+              35.6930359
+            ],
+            [
+              139.6997179,
+              35.692995
+            ],
+            [
+              139.6997608,
+              35.6929493
+            ],
+            [
+              139.6997962,
+              35.6928995
+            ],
+            [
+              139.6998235,
+              35.6928464
+            ],
+            [
+              139.6998422,
+              35.6927909
+            ],
+            [
+              139.6998521,
+              35.692734
+            ],
+            [
+              139.6998529,
+              35.6926765
+            ],
+            [
+              139.6993,
+              35.6927
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                911.57
+              ],
+              [
+                96.0,
+                911.57
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.6994231095989,
+                35.69289632897496
+              ],
+              [
+                139.69957090545108,
+                35.692688424020446
+              ],
+              [
+                139.69959536460146,
+                35.69268857727262
+              ],
+              [
+                139.69943550271296,
+                35.69291345563645
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          }
+        },
+        {
+          "id": "shinjuku-east-cat",
+          "name": "Shinjuku East Exit (Cat View)",
+          "operator": "Cross Shinjuku Vision",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "Zhmmh7l6KEw",
+            "watch_url": "https://www.youtube.com/watch?v=Zhmmh7l6KEw",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6919,
+          "lon": 139.701,
+          "heading_deg": 90,
+          "fov_deg": 64,
+          "pose": {
+            "height_m": 20,
+            "pitch_deg": -14,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.701,
+              35.6919
+            ],
+            [
+              139.7014695,
+              35.6921383
+            ],
+            [
+              139.7015022,
+              35.6920892
+            ],
+            [
+              139.7015272,
+              35.6920373
+            ],
+            [
+              139.7015441,
+              35.6919832
+            ],
+            [
+              139.7015526,
+              35.6919279
+            ],
+            [
+              139.7015526,
+              35.6918721
+            ],
+            [
+              139.7015441,
+              35.6918168
+            ],
+            [
+              139.7015272,
+              35.6917627
+            ],
+            [
+              139.7015022,
+              35.6917108
+            ],
+            [
+              139.7014695,
+              35.6916617
+            ],
+            [
+              139.701,
+              35.6919
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                926.05
+              ],
+              [
+                96.0,
+                926.05
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.70138817868406,
+                35.6920965031633
+              ],
+              [
+                139.70138817677127,
+                35.69170349559055
+              ],
+              [
+                139.70141466868222,
+                35.69169175474774
+              ],
+              [
+                139.7014146708475,
+                35.692108243830226
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          }
+        },
+        {
+          "id": "shinjuku-station-tbs",
+          "name": "Shinjuku Station South (TBS)",
+          "operator": "TBS NEWS DIG",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "u7kCTaCX_J4",
+            "watch_url": "https://www.youtube.com/watch?v=u7kCTaCX_J4",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6906,
+          "lon": 139.7005,
+          "heading_deg": 45,
+          "fov_deg": 62,
+          "pose": {
+            "height_m": 24,
+            "pitch_deg": -14,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.7005,
+              35.6906
+            ],
+            [
+              139.7006339,
+              35.6910363
+            ],
+            [
+              139.7006974,
+              35.6910201
+            ],
+            [
+              139.700758,
+              35.6909978
+            ],
+            [
+              139.7008149,
+              35.6909698
+            ],
+            [
+              139.7008673,
+              35.6909365
+            ],
+            [
+              139.7009143,
+              35.6908983
+            ],
+            [
+              139.7009554,
+              35.6908558
+            ],
+            [
+              139.7009898,
+              35.6908096
+            ],
+            [
+              139.7010173,
+              35.6907603
+            ],
+            [
+              139.7010372,
+              35.6907088
+            ],
+            [
+              139.7005,
+              35.6906
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                941.35
+              ],
+              [
+                96.0,
+                941.35
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.70063568206785,
+                35.69103752861157
+              ],
+              [
+                139.70103871025503,
+                35.69071019635595
+              ],
+              [
+                139.7010611503781,
+                35.690715877527325
+              ],
+              [
+                139.70064267723683,
+                35.69105575394821
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          }
+        }
+      ]
+    },
+    "times_square": {
+      "id": "times_square",
+      "name": "Times Square / Midtown",
+      "city": "New York",
+      "country": "US",
+      "center": {
+        "lat": 40.758,
+        "lon": -73.9855
+      },
+      "corridor_m": 300,
+      "camera_count": 18,
+      "hd_camera_count": 4,
+      "tiers": [
+        "spatial_radar",
+        "identity_hd"
+      ],
+      "description": "14 NYC DOT 1 fps radar cams in a 300 m, 4-block grid plus 5 HD YouTube identity anchors.",
+      "cameras": [
+        {
+          "id": "ts-youtube-north",
+          "name": "Times Square North (TKTS)",
+          "operator": "EarthCam",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "ZxCeWQ3Lcig",
+            "watch_url": "https://www.youtube.com/watch?v=ZxCeWQ3Lcig",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 40.7575,
+          "lon": -73.986,
+          "heading_deg": 20,
+          "fov_deg": 64,
+          "pose": {
+            "height_m": 18,
+            "pitch_deg": -16,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              -73.986,
+              40.7575
+            ],
+            [
+              -73.9861234,
+              40.7579398
+            ],
+            [
+              -73.9860506,
+              40.757948
+            ],
+            [
+              -73.985977,
+              40.7579493
+            ],
+            [
+              -73.9859037,
+              40.7579437
+            ],
+            [
+              -73.985832,
+              40.7579313
+            ],
+            [
+              -73.9857628,
+              40.7579122
+            ],
+            [
+              -73.9856972,
+              40.7578868
+            ],
+            [
+              -73.9856363,
+              40.7578554
+            ],
+            [
+              -73.9855811,
+              40.7578186
+            ],
+            [
+              -73.9855322,
+              40.7577768
+            ],
+            [
+              -73.986,
+              40.7575
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                1077.0
+              ],
+              [
+                1824.0,
+                1077.0
+              ],
+              [
+                1824.0,
+                983.53
+              ],
+              [
+                96.0,
+                983.53
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98608128784207,
+                40.7577660148253
+              ],
+              [
+                -73.98571199257674,
+                40.757664200076036
+              ],
+              [
+                -73.98567932732976,
+                40.75768617142426
+              ],
+              [
+                -73.98608766611596,
+                40.75779875048309
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "identity_hd"
+        },
+        {
+          "id": "ts-youtube-crossroads",
+          "name": "Times Square Crossroads",
+          "operator": "EarthCam",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "KHy_n-EMWY8",
+            "watch_url": "https://www.youtube.com/watch?v=KHy_n-EMWY8",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 40.758,
+          "lon": -73.9855,
+          "heading_deg": 0,
+          "fov_deg": 68,
+          "pose": {
+            "height_m": 20,
+            "pitch_deg": -16,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              -73.9855,
+              40.758
+            ],
+            [
+              -73.985832,
+              40.7583728
+            ],
+            [
+              -73.9857644,
+              40.7584026
+            ],
+            [
+              -73.9856922,
+              40.7584254
+            ],
+            [
+              -73.9856167,
+              40.7584409
+            ],
+            [
+              -73.9855391,
+              40.7584487
+            ],
+            [
+              -73.9854609,
+              40.7584487
+            ],
+            [
+              -73.9853833,
+              40.7584409
+            ],
+            [
+              -73.9853078,
+              40.7584254
+            ],
+            [
+              -73.9852356,
+              40.7584026
+            ],
+            [
+              -73.985168,
+              40.7583728
+            ],
+            [
+              -73.9855,
+              40.758
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                951.11
+              ],
+              [
+                96.0,
+                951.11
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98575404643236,
+                40.75827819163559
+              ],
+              [
+                -73.98524595356764,
+                40.75827819163559
+              ],
+              [
+                -73.98523947630258,
+                40.758286599446734
+              ],
+              [
+                -73.98576052369742,
+                40.758286599446734
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "identity_hd"
+        },
+        {
+          "id": "ts-youtube-duffy",
+          "name": "Duffy Square 4K (60 fps)",
+          "operator": "AE Signage",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "pv-2pVViNwc",
+            "watch_url": "https://www.youtube.com/watch?v=pv-2pVViNwc",
+            "quality": "1080p",
+            "fps": 60,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 40.759,
+          "lon": -73.9845,
+          "heading_deg": 200,
+          "fov_deg": 62,
+          "pose": {
+            "height_m": 22,
+            "pitch_deg": -16,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              -73.9845,
+              40.759
+            ],
+            [
+              -73.9843867,
+              40.7585586
+            ],
+            [
+              -73.9844574,
+              40.7585515
+            ],
+            [
+              -73.9845288,
+              40.7585509
+            ],
+            [
+              -73.9845997,
+              40.7585567
+            ],
+            [
+              -73.9846692,
+              40.758569
+            ],
+            [
+              -73.9847362,
+              40.7585875
+            ],
+            [
+              -73.9847998,
+              40.7586119
+            ],
+            [
+              -73.9848591,
+              40.7586419
+            ],
+            [
+              -73.9849132,
+              40.7586771
+            ],
+            [
+              -73.9849613,
+              40.758717
+            ],
+            [
+              -73.9845,
+              40.759
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                1077.0
+              ],
+              [
+                1824.0,
+                1077.0
+              ],
+              [
+                1824.0,
+                1001.14
+              ],
+              [
+                96.0,
+                1001.14
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.9844079151328,
+                40.75866915294993
+              ],
+              [
+                -73.98485129930168,
+                40.758791391142466
+              ],
+              [
+                -73.9848824048571,
+                40.75876977564744
+              ],
+              [
+                -73.98440242976648,
+                40.758637449577776
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "identity_hd"
+        },
+        {
+          "id": "ts-youtube-skyline",
+          "name": "Times Square (SkylineWebcams)",
+          "operator": "SkylineWebcams",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "pnpJZF1x0YA",
+            "watch_url": "https://www.youtube.com/watch?v=pnpJZF1x0YA",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 40.7589,
+          "lon": -73.9856,
+          "heading_deg": 190,
+          "fov_deg": 66,
+          "pose": {
+            "height_m": 24,
+            "pitch_deg": -16,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              -73.9856,
+              40.7589
+            ],
+            [
+              -73.985368,
+              40.7584861
+            ],
+            [
+              -73.9854397,
+              40.758467
+            ],
+            [
+              -73.985514,
+              40.7584551
+            ],
+            [
+              -73.9855896,
+              40.7584504
+            ],
+            [
+              -73.9856655,
+              40.7584531
+            ],
+            [
+              -73.9857403,
+              40.7584631
+            ],
+            [
+              -73.9858127,
+              40.7584802
+            ],
+            [
+              -73.9858817,
+              40.7585042
+            ],
+            [
+              -73.9859461,
+              40.7585347
+            ],
+            [
+              -73.9860049,
+              40.7585711
+            ],
+            [
+              -73.9856,
+              40.7589
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                966.89
+              ],
+              [
+                96.0,
+                966.89
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98538360775365,
+                40.75852427855588
+              ],
+              [
+                -73.98597299238861,
+                40.758602997501455
+              ],
+              [
+                -73.98597531916806,
+                40.75860084635477
+              ],
+              [
+                -73.98538239260176,
+                40.75852165434451
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "identity_hd"
+        },
+        {
+          "id": "ts-dot-053e8995",
+          "name": "NYC DOT Broadway @ 45 St",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "053e8995-f8cb-4d02-a659-70ac7c7da5db",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/053e8995-f8cb-4d02-a659-70ac7c7da5db/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.757953,
+          "lon": -73.98549,
+          "heading_deg": 10,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.98549,
+              40.757953
+            ],
+            [
+              -73.9856536,
+              40.7583852
+            ],
+            [
+              -73.9855954,
+              40.7583955
+            ],
+            [
+              -73.985536,
+              40.7584013
+            ],
+            [
+              -73.9854762,
+              40.7584025
+            ],
+            [
+              -73.9854165,
+              40.7583992
+            ],
+            [
+              -73.9853576,
+              40.7583913
+            ],
+            [
+              -73.9853,
+              40.758379
+            ],
+            [
+              -73.9852443,
+              40.7583624
+            ],
+            [
+              -73.9851912,
+              40.7583415
+            ],
+            [
+              -73.9851411,
+              40.7583168
+            ],
+            [
+              -73.98549,
+              40.757953
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98553484623932,
+                40.75807600177791
+              ],
+              [
+                -73.98539231961519,
+                40.75805696546936
+              ],
+              [
+                -73.98538184386575,
+                40.75806907442464
+              ],
+              [
+                -73.98553922268371,
+                40.75809009443948
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-1927b469",
+          "name": "NYC DOT Broadway @ 46 St - Quad South",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "1927b469-e2dc-4943-a70c-e6e52fd4c48c",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/1927b469-e2dc-4943-a70c-e6e52fd4c48c/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.758692,
+          "lon": -73.985371,
+          "heading_deg": 170,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.985371,
+              40.758692
+            ],
+            [
+              -73.9850221,
+              40.7583282
+            ],
+            [
+              -73.9850722,
+              40.7583035
+            ],
+            [
+              -73.9851253,
+              40.7582826
+            ],
+            [
+              -73.985181,
+              40.758266
+            ],
+            [
+              -73.9852386,
+              40.7582537
+            ],
+            [
+              -73.9852975,
+              40.7582458
+            ],
+            [
+              -73.9853572,
+              40.7582425
+            ],
+            [
+              -73.985417,
+              40.7582437
+            ],
+            [
+              -73.9854764,
+              40.7582495
+            ],
+            [
+              -73.9855346,
+              40.7582598
+            ],
+            [
+              -73.985371,
+              40.758692
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.9852733188348,
+                40.75858803444829
+              ],
+              [
+                -73.98541584657193,
+                40.75856899820474
+              ],
+              [
+                -73.98542022302786,
+                40.75855490553962
+              ],
+              [
+                -73.98526284304114,
+                40.75857592547441
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-dbbf45f6",
+          "name": "NYC DOT Broadway @ 46 St - Quad East",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "dbbf45f6-7d87-46fa-825f-454a7e2bbcad",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/dbbf45f6-7d87-46fa-825f-454a7e2bbcad/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.7587,
+          "lon": -73.985348,
+          "heading_deg": 95,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.985348,
+              40.7587
+            ],
+            [
+              -73.9847938,
+              40.7588611
+            ],
+            [
+              -73.9847752,
+              40.7588181
+            ],
+            [
+              -73.9847624,
+              40.7587738
+            ],
+            [
+              -73.9847556,
+              40.7587288
+            ],
+            [
+              -73.9847548,
+              40.7586834
+            ],
+            [
+              -73.98476,
+              40.7586383
+            ],
+            [
+              -73.9847712,
+              40.7585938
+            ],
+            [
+              -73.9847882,
+              40.7585503
+            ],
+            [
+              -73.984811,
+              40.7585084
+            ],
+            [
+              -73.9848392,
+              40.7584684
+            ],
+            [
+              -73.985348,
+              40.7587
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98519014055046,
+                40.75874456075314
+              ],
+              [
+                -73.98520275456178,
+                40.75863535238331
+              ],
+              [
+                -73.98518591624588,
+                40.75862850283782
+              ],
+              [
+                -73.98517198774431,
+                40.75874909139925
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-76faba94",
+          "name": "NYC DOT Broadway @ 46 Street",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "76faba94-f9e5-42d7-981e-0cbbbfd4bc21",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/76faba94-f9e5-42d7-981e-0cbbbfd4bc21/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.758711,
+          "lon": -73.985366,
+          "heading_deg": 5,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.985366,
+              40.758711
+            ],
+            [
+              -73.9855787,
+              40.7591308
+            ],
+            [
+              -73.9855219,
+              40.7591449
+            ],
+            [
+              -73.9854634,
+              40.7591546
+            ],
+            [
+              -73.985404,
+              40.7591597
+            ],
+            [
+              -73.9853441,
+              40.7591604
+            ],
+            [
+              -73.9852845,
+              40.7591564
+            ],
+            [
+              -73.9852257,
+              40.7591479
+            ],
+            [
+              -73.9851684,
+              40.759135
+            ],
+            [
+              -73.985113,
+              40.7591178
+            ],
+            [
+              -73.9850603,
+              40.7590964
+            ],
+            [
+              -73.985366,
+              40.758711
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.9854248289858,
+                40.75883057304834
+              ],
+              [
+                -73.98528065272973,
+                40.75882101853608
+              ],
+              [
+                -73.98527161001277,
+                40.75883377300355
+              ],
+              [
+                -73.98543081036604,
+                40.758844323157724
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-8cd15417",
+          "name": "NYC DOT Broadway @ 46 St - Quad West",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "8cd15417-5b79-4065-9165-4b6ff0ff3f53",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/8cd15417-5b79-4065-9165-4b6ff0ff3f53/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.75872,
+          "lon": -73.98539,
+          "heading_deg": 275,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.98539,
+              40.75872
+            ],
+            [
+              -73.9859442,
+              40.7585589
+            ],
+            [
+              -73.9859628,
+              40.7586019
+            ],
+            [
+              -73.9859756,
+              40.7586462
+            ],
+            [
+              -73.9859824,
+              40.7586912
+            ],
+            [
+              -73.9859832,
+              40.7587366
+            ],
+            [
+              -73.985978,
+              40.7587817
+            ],
+            [
+              -73.9859668,
+              40.7588262
+            ],
+            [
+              -73.9859498,
+              40.7588697
+            ],
+            [
+              -73.985927,
+              40.7589116
+            ],
+            [
+              -73.9858988,
+              40.7589516
+            ],
+            [
+              -73.98539,
+              40.75872
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98554785928542,
+                40.75867543903175
+              ],
+              [
+                -73.98553524576442,
+                40.75878464743458
+              ],
+              [
+                -73.98555208415155,
+                40.758791496935416
+              ],
+              [
+                -73.98556601204865,
+                40.758670908333336
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-f3d82b25",
+          "name": "NYC DOT Broadway @ 46 St - Quad North",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "f3d82b25-6b10-44c7-ae89-30df075a7ac8",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/f3d82b25-6b10-44c7-ae89-30df075a7ac8/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.758722,
+          "lon": -73.98536,
+          "heading_deg": 350,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.98536,
+              40.758722
+            ],
+            [
+              -73.9857089,
+              40.7590858
+            ],
+            [
+              -73.9856588,
+              40.7591105
+            ],
+            [
+              -73.9856057,
+              40.7591314
+            ],
+            [
+              -73.98555,
+              40.759148
+            ],
+            [
+              -73.9854924,
+              40.7591603
+            ],
+            [
+              -73.9854335,
+              40.7591682
+            ],
+            [
+              -73.9853738,
+              40.7591715
+            ],
+            [
+              -73.985314,
+              40.7591703
+            ],
+            [
+              -73.9852546,
+              40.7591645
+            ],
+            [
+              -73.9851964,
+              40.7591542
+            ],
+            [
+              -73.98536,
+              40.758722
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98545768151484,
+                40.75882596546935
+              ],
+              [
+                -73.98531515324191,
+                40.7588450017779
+              ],
+              [
+                -73.98531077674687,
+                40.758859094439465
+              ],
+              [
+                -73.98546815738541,
+                40.758838074424624
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-0c9a2836",
+          "name": "NYC DOT Broadway @ 46 St",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "0c9a2836-c408-48d3-85c7-1977c33d9133",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/0c9a2836-c408-48d3-85c7-1977c33d9133/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.758741,
+          "lon": -73.985437,
+          "heading_deg": 175,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.985437,
+              40.758741
+            ],
+            [
+              -73.9851313,
+              40.7583556
+            ],
+            [
+              -73.985184,
+              40.7583342
+            ],
+            [
+              -73.9852394,
+              40.758317
+            ],
+            [
+              -73.9852967,
+              40.7583041
+            ],
+            [
+              -73.9853555,
+              40.7582956
+            ],
+            [
+              -73.9854151,
+              40.7582916
+            ],
+            [
+              -73.985475,
+              40.7582923
+            ],
+            [
+              -73.9855344,
+              40.7582974
+            ],
+            [
+              -73.9855929,
+              40.7583071
+            ],
+            [
+              -73.9856497,
+              40.7583212
+            ],
+            [
+              -73.985437,
+              40.758741
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98535165297369,
+                40.75863098140104
+              ],
+              [
+                -73.98549582880071,
+                40.758621426921785
+              ],
+              [
+                -73.98550181013536,
+                40.75860767680603
+              ],
+              [
+                -73.98534261031887,
+                40.75861822691956
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-19789499",
+          "name": "NYC DOT 7 Ave @ 44 St",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "19789499-03ac-45de-9401-a7a71ea60d1e",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/19789499-03ac-45de-9401-a7a71ea60d1e/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.75736,
+          "lon": -73.986,
+          "heading_deg": 5,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.986,
+              40.75736
+            ],
+            [
+              -73.9862127,
+              40.7577798
+            ],
+            [
+              -73.9861559,
+              40.7577939
+            ],
+            [
+              -73.9860974,
+              40.7578036
+            ],
+            [
+              -73.986038,
+              40.7578087
+            ],
+            [
+              -73.9859781,
+              40.7578094
+            ],
+            [
+              -73.9859185,
+              40.7578054
+            ],
+            [
+              -73.9858597,
+              40.7577969
+            ],
+            [
+              -73.9858024,
+              40.757784
+            ],
+            [
+              -73.985747,
+              40.7577668
+            ],
+            [
+              -73.9856943,
+              40.7577454
+            ],
+            [
+              -73.986,
+              40.75736
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.9860588277902,
+                40.75747957304834
+              ],
+              [
+                -73.98591465446424,
+                40.757470018536075
+              ],
+              [
+                -73.98590561193106,
+                40.75748277300354
+              ],
+              [
+                -73.98606480904891,
+                40.75749332315772
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-bc2fd2da",
+          "name": "NYC DOT 7 Ave @ 43 St - PTZ",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "bc2fd2da-1d56-46fa-a1ab-8674fac93877",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/bc2fd2da-1d56-46fa-a1ab-8674fac93877/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.756707,
+          "lon": -73.986442,
+          "heading_deg": 185,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.986442,
+              40.756707
+            ],
+            [
+              -73.9862293,
+              40.7562872
+            ],
+            [
+              -73.9862861,
+              40.7562731
+            ],
+            [
+              -73.9863446,
+              40.7562634
+            ],
+            [
+              -73.986404,
+              40.7562583
+            ],
+            [
+              -73.9864639,
+              40.7562576
+            ],
+            [
+              -73.9865235,
+              40.7562616
+            ],
+            [
+              -73.9865823,
+              40.7562701
+            ],
+            [
+              -73.9866396,
+              40.756283
+            ],
+            [
+              -73.986695,
+              40.7563002
+            ],
+            [
+              -73.9867477,
+              40.7563216
+            ],
+            [
+              -73.986442,
+              40.756707
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98638317299924,
+                40.756587426921776
+              ],
+              [
+                -73.98652734441498,
+                40.75659698140105
+              ],
+              [
+                -73.98653638679315,
+                40.756584226919564
+              ],
+              [
+                -73.98637719184762,
+                40.75657367680603
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-d8122408",
+          "name": "NYC DOT Broadway @ 43 St",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "d8122408-7092-41ba-a9db-ef8847edeaef",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/d8122408-7092-41ba-a9db-ef8847edeaef/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.756583,
+          "lon": -73.986156,
+          "heading_deg": 175,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.986156,
+              40.756583
+            ],
+            [
+              -73.9858503,
+              40.7561976
+            ],
+            [
+              -73.985903,
+              40.7561762
+            ],
+            [
+              -73.9859584,
+              40.756159
+            ],
+            [
+              -73.9860157,
+              40.7561461
+            ],
+            [
+              -73.9860745,
+              40.7561376
+            ],
+            [
+              -73.9861341,
+              40.7561336
+            ],
+            [
+              -73.986194,
+              40.7561343
+            ],
+            [
+              -73.9862534,
+              40.7561394
+            ],
+            [
+              -73.9863119,
+              40.7561491
+            ],
+            [
+              -73.9863687,
+              40.7561632
+            ],
+            [
+              -73.986156,
+              40.756583
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98607065574424,
+                40.75647298140106
+              ],
+              [
+                -73.986214826891,
+                40.75646342692178
+              ],
+              [
+                -73.98622080803148,
+                40.756449676806035
+              ],
+              [
+                -73.9860616133829,
+                40.756460226919565
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-45cb119b",
+          "name": "NYC DOT 7 Ave @ 43 St",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "45cb119b-0e4a-442e-9410-b810ab8c255d",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/45cb119b-0e4a-442e-9410-b810ab8c255d/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.756691,
+          "lon": -73.986476,
+          "heading_deg": 5,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.986476,
+              40.756691
+            ],
+            [
+              -73.9866887,
+              40.7571108
+            ],
+            [
+              -73.9866319,
+              40.7571249
+            ],
+            [
+              -73.9865734,
+              40.7571346
+            ],
+            [
+              -73.986514,
+              40.7571397
+            ],
+            [
+              -73.9864541,
+              40.7571404
+            ],
+            [
+              -73.9863945,
+              40.7571364
+            ],
+            [
+              -73.9863357,
+              40.7571279
+            ],
+            [
+              -73.9862784,
+              40.757115
+            ],
+            [
+              -73.986223,
+              40.7570978
+            ],
+            [
+              -73.9861703,
+              40.7570764
+            ],
+            [
+              -73.986476,
+              40.756691
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98653482719823,
+                40.75681057304835
+              ],
+              [
+                -73.98639065532313,
+                40.75680101853608
+              ],
+              [
+                -73.9863816128809,
+                40.75681377300354
+              ],
+              [
+                -73.98654080839674,
+                40.75682432315772
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-bca4a4b0",
+          "name": "NYC DOT 7 Ave @ 42 St",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "bca4a4b0-d73f-4937-9301-85ff8293bd94",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/bca4a4b0-d73f-4937-9301-85ff8293bd94/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.75609,
+          "lon": -73.9869,
+          "heading_deg": 5,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.9869,
+              40.75609
+            ],
+            [
+              -73.9871127,
+              40.7565098
+            ],
+            [
+              -73.9870559,
+              40.7565239
+            ],
+            [
+              -73.9869974,
+              40.7565336
+            ],
+            [
+              -73.986938,
+              40.7565387
+            ],
+            [
+              -73.9868781,
+              40.7565394
+            ],
+            [
+              -73.9868185,
+              40.7565354
+            ],
+            [
+              -73.9867597,
+              40.7565269
+            ],
+            [
+              -73.9867024,
+              40.756514
+            ],
+            [
+              -73.986647,
+              40.7564968
+            ],
+            [
+              -73.9865943,
+              40.7564754
+            ],
+            [
+              -73.9869,
+              40.75609
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98695882666641,
+                40.756209573048345
+              ],
+              [
+                -73.98681465609468,
+                40.75620001853608
+              ],
+              [
+                -73.98680561373425,
+                40.75621277300355
+              ],
+              [
+                -73.98696480781086,
+                40.75622332315772
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-9565e94d",
+          "name": "NYC DOT Broadway @ 42 St",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "9565e94d-66f2-4965-9c13-82d5500d6cfd",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/9565e94d-66f2-4965-9c13-82d5500d6cfd/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.755809,
+          "lon": -73.986412,
+          "heading_deg": 175,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.986412,
+              40.755809
+            ],
+            [
+              -73.9861063,
+              40.7554236
+            ],
+            [
+              -73.986159,
+              40.7554022
+            ],
+            [
+              -73.9862144,
+              40.755385
+            ],
+            [
+              -73.9862717,
+              40.7553721
+            ],
+            [
+              -73.9863305,
+              40.7553636
+            ],
+            [
+              -73.9863901,
+              40.7553596
+            ],
+            [
+              -73.98645,
+              40.7553603
+            ],
+            [
+              -73.9865094,
+              40.7553654
+            ],
+            [
+              -73.9865679,
+              40.7553751
+            ],
+            [
+              -73.9866247,
+              40.7553892
+            ],
+            [
+              -73.986412,
+              40.755809
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98632665673784,
+                40.75569898140105
+              ],
+              [
+                -73.98647082620619,
+                40.75568942692178
+              ],
+              [
+                -73.98647680727697,
+                40.755675676806035
+              ],
+              [
+                -73.98631761448178,
+                40.75568622691957
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        },
+        {
+          "id": "ts-dot-5c505897",
+          "name": "NYC DOT 8 Ave @ 44 St",
+          "operator": "NYC DOT",
+          "source": {
+            "kind": "nyc_dot_jpeg",
+            "uuid": "5c505897-b475-4359-897d-b064bdb9feef",
+            "image_url": "https://webcams.nyctmc.org/api/cameras/5c505897-b475-4359-897d-b064bdb9feef/image",
+            "fps": 1,
+            "proxy_required": false,
+            "verified_live": true
+          },
+          "lat": 40.75851,
+          "lon": -73.9888,
+          "heading_deg": 180,
+          "fov_deg": 52,
+          "pose": {
+            "height_m": 6.5,
+            "pitch_deg": -12,
+            "image_w": 352,
+            "image_h": 240
+          },
+          "camera_fov_polygon": [
+            [
+              -73.9888,
+              40.75851
+            ],
+            [
+              -73.9885398,
+              40.7581058
+            ],
+            [
+              -73.9885948,
+              40.7580881
+            ],
+            [
+              -73.9886519,
+              40.7580746
+            ],
+            [
+              -73.9887105,
+              40.7580655
+            ],
+            [
+              -73.9887701,
+              40.7580609
+            ],
+            [
+              -73.9888299,
+              40.7580609
+            ],
+            [
+              -73.9888895,
+              40.7580655
+            ],
+            [
+              -73.9889481,
+              40.7580746
+            ],
+            [
+              -73.9890052,
+              40.7580881
+            ],
+            [
+              -73.9890602,
+              40.7581058
+            ],
+            [
+              -73.9888,
+              40.75851
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                17.6,
+                216.0
+              ],
+              [
+                334.4,
+                216.0
+              ],
+              [
+                334.4,
+                199.7
+              ],
+              [
+                17.6,
+                199.7
+              ]
+            ],
+            "gps_pts": [
+              [
+                -73.98872763697528,
+                40.758394765660626
+              ],
+              [
+                -73.98887236302471,
+                40.758394765660626
+              ],
+              [
+                -73.98887990368752,
+                40.75838146274055
+              ],
+              [
+                -73.98872009631248,
+                40.75838146274055
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "spatial_radar",
+          "notes": "352x240, 1 fps JPEG. Continuity/location layer, not face re-ID."
+        }
+      ]
+    },
+    "shibuya": {
+      "id": "shibuya",
+      "name": "Shibuya Center-gai",
+      "city": "Tokyo",
+      "country": "JP",
+      "center": {
+        "lat": 35.66,
+        "lon": 139.699
+      },
+      "corridor_m": 300,
+      "camera_count": 4,
+      "hd_camera_count": 4,
+      "tiers": [
+        "identity_hd"
+      ],
+      "description": "Four 1080p30 cams down one shopping street, including the operator's burnt-in AI pedestrian counter.",
+      "cameras": [
+        {
+          "id": "shibuya-center-gai-arch",
+          "name": "Center-gai Main Arch",
+          "operator": "Shibuya Center Shopping Street",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "d1JuNg7knNo",
+            "watch_url": "https://www.youtube.com/watch?v=d1JuNg7knNo",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6597,
+          "lon": 139.6992,
+          "heading_deg": 302,
+          "fov_deg": 74,
+          "pose": {
+            "height_m": 9,
+            "pitch_deg": -12,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.6992,
+              35.6597
+            ],
+            [
+              139.6986487,
+              35.6596608
+            ],
+            [
+              139.6986474,
+              35.6597253
+            ],
+            [
+              139.6986576,
+              35.6597892
+            ],
+            [
+              139.6986789,
+              35.6598513
+            ],
+            [
+              139.6987108,
+              35.6599103
+            ],
+            [
+              139.6987529,
+              35.659965
+            ],
+            [
+              139.6988041,
+              35.6600142
+            ],
+            [
+              139.6988635,
+              35.660057
+            ],
+            [
+              139.6989298,
+              35.6600924
+            ],
+            [
+              139.6990017,
+              35.6601198
+            ],
+            [
+              139.6992,
+              35.6597
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                813.79
+              ],
+              [
+                96.0,
+                813.79
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.69899154940686,
+                35.659685875063275
+              ],
+              [
+                139.6991242461479,
+                35.65985841597054
+              ],
+              [
+                139.69909702124107,
+                35.659907087533625
+              ],
+              [
+                139.69892577355074,
+                35.659684420013704
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "identity_hd",
+          "counter_roi": {
+            "normalized_xyxy": [
+              0.33,
+              0.795,
+              0.9,
+              0.975
+            ],
+            "operator": "Intelligence Design inc. / Shibuya Center Shopping Street",
+            "pattern": "Current number of pedestrians\\s+(\\d+)",
+            "sample_text": "Current number of pedestrians 0 people (male: 0%, female: 0%)"
+          }
+        },
+        {
+          "id": "shibuya-abc-mart",
+          "name": "Center-gai ABC-Mart",
+          "operator": "Shibuya Television",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "3behx6F6A_U",
+            "watch_url": "https://www.youtube.com/watch?v=3behx6F6A_U",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6603,
+          "lon": 139.6984,
+          "heading_deg": 302,
+          "fov_deg": 70,
+          "pose": {
+            "height_m": 8,
+            "pitch_deg": -12,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.6984,
+              35.6603
+            ],
+            [
+              139.6978473,
+              35.6602765
+            ],
+            [
+              139.6978485,
+              35.6603375
+            ],
+            [
+              139.6978598,
+              35.6603977
+            ],
+            [
+              139.697881,
+              35.6604562
+            ],
+            [
+              139.6979118,
+              35.6605119
+            ],
+            [
+              139.6979516,
+              35.6605636
+            ],
+            [
+              139.6979997,
+              35.6606105
+            ],
+            [
+              139.6980551,
+              35.6606516
+            ],
+            [
+              139.6981168,
+              35.6606863
+            ],
+            [
+              139.6981838,
+              35.6607139
+            ],
+            [
+              139.6984,
+              35.6603
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                834.42
+              ],
+              [
+                96.0,
+                834.42
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.69820991811036,
+                35.66029291773236
+              ],
+              [
+                139.6983245078577,
+                35.660441913610164
+              ],
+              [
+                139.69830303049002,
+                35.66047714412796
+              ],
+              [
+                139.69816153019985,
+                35.66029315758105
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "identity_hd"
+        },
+        {
+          "id": "shibuya-mcdonalds",
+          "name": "Center-gai McDonald's",
+          "operator": "Shibuya Center Shopping Street",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "EaRgJQ--2eE",
+            "watch_url": "https://www.youtube.com/watch?v=EaRgJQ--2eE",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6607,
+          "lon": 139.69795,
+          "heading_deg": 302,
+          "fov_deg": 70,
+          "pose": {
+            "height_m": 9,
+            "pitch_deg": -12,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.69795,
+              35.6607
+            ],
+            [
+              139.6973973,
+              35.6606765
+            ],
+            [
+              139.6973985,
+              35.6607375
+            ],
+            [
+              139.6974098,
+              35.6607977
+            ],
+            [
+              139.697431,
+              35.6608562
+            ],
+            [
+              139.6974618,
+              35.6609119
+            ],
+            [
+              139.6975016,
+              35.6609636
+            ],
+            [
+              139.6975497,
+              35.6610105
+            ],
+            [
+              139.6976051,
+              35.6610516
+            ],
+            [
+              139.6976668,
+              35.6610863
+            ],
+            [
+              139.6977338,
+              35.6611139
+            ],
+            [
+              139.69795,
+              35.6607
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                834.42
+              ],
+              [
+                96.0,
+                834.42
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.69773615680538,
+                35.6606920324279
+              ],
+              [
+                139.69786507089566,
+                35.66085965280812
+              ],
+              [
+                139.69784090872463,
+                35.66089928713848
+              ],
+              [
+                139.69768172013391,
+                35.66069230224561
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "identity_hd"
+        },
+        {
+          "id": "shibuya-inokashira",
+          "name": "Inokashira-dori",
+          "operator": "Shibuya Center Shopping Street",
+          "source": {
+            "kind": "youtube_hls",
+            "video_id": "Xy2sLEMEj5Y",
+            "watch_url": "https://www.youtube.com/watch?v=Xy2sLEMEj5Y",
+            "quality": "1080p",
+            "fps": 30,
+            "segment_seconds": 5,
+            "proxy_required": true,
+            "verified_live": true
+          },
+          "lat": 35.6604,
+          "lon": 139.6986,
+          "heading_deg": 20,
+          "fov_deg": 68,
+          "pose": {
+            "height_m": 10,
+            "pitch_deg": -12,
+            "image_w": 1920,
+            "image_h": 1080
+          },
+          "camera_fov_polygon": [
+            [
+              139.6986,
+              35.6604
+            ],
+            [
+              139.6984661,
+              35.6608363
+            ],
+            [
+              139.6985379,
+              35.6608468
+            ],
+            [
+              139.6986107,
+              35.6608496
+            ],
+            [
+              139.6986834,
+              35.6608445
+            ],
+            [
+              139.6987546,
+              35.6608318
+            ],
+            [
+              139.6988231,
+              35.6608115
+            ],
+            [
+              139.6988878,
+              35.6607841
+            ],
+            [
+              139.6989475,
+              35.66075
+            ],
+            [
+              139.6990011,
+              35.6607098
+            ],
+            [
+              139.6990477,
+              35.6606643
+            ],
+            [
+              139.6986,
+              35.6604
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                96.0,
+                972.0
+              ],
+              [
+                1824.0,
+                972.0
+              ],
+              [
+                1824.0,
+                845.52
+              ],
+              [
+                96.0,
+                845.52
+              ]
+            ],
+            "gps_pts": [
+              [
+                139.69854354195922,
+                35.66059017317963
+              ],
+              [
+                139.6987937024469,
+                35.660516195462414
+              ],
+              [
+                139.69883566754675,
+                35.66054410112117
+              ],
+              [
+                139.69853347211358,
+                35.66063346667139
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "identity_hd"
+        }
+      ]
+    }
+  },
+  "search": {
+    "default_cluster": "shinjuku",
+    "examples": [
+      "red jacket with backpack",
+      "yellow cab",
+      "person walking a bicycle",
+      "white delivery truck",
+      "someone in a black coat"
+    ]
+  }
+}

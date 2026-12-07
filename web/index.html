@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="theme-color" content="#04070d" />
+  <title>Overlook — Public CCTV Spatial Engine</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <div id="map" aria-label="3D city radar"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <header class="brand hud">
+    <div class="mark"><span class="mark-core"></span></div>
+    <div>
+      <div class="eyebrow">PUBLIC CCTV SPATIAL ENGINE</div>
+      <h1>OVERLOOK</h1>
+      <div class="brand-sub">Ctrl+F for the physical world</div>
+    </div>
+  </header>
+
+  <div class="hud top-actions" id="top-actions">
+    <button class="hud-btn is-on" id="btn-buildings" title="Toggle 3D building extrusions (3)">
+      <span class="hud-btn-dot"></span><span id="buildings-label">3D BUILDINGS ON</span><kbd>3</kbd>
+    </button>
+    <button class="hud-btn" id="btn-heat" title="Toggle crowd density heatmap (H)">
+      <span class="hud-btn-dot"></span><span>CROWD HEAT</span><kbd>H</kbd>
+    </button>
+    <button class="hud-btn" id="btn-wall" title="Open multi-camera wall (G)">
+      <span class="hud-btn-dot"></span><span>CAM WALL</span><kbd>G</kbd>
+    </button>
+    <button class="hud-btn" id="btn-alerts" title="Open watchlist and alerts">
+      <span class="hud-btn-dot"></span><span>ALERTS</span><span class="alert-badge" id="alert-badge">0</span>
+    </button>
+  </div>
+
+  <div class="cluster-switch hud" id="cluster-switch" role="tablist" aria-label="Camera cluster">
+    <button class="cluster-btn is-active" data-cluster="shinjuku" role="tab">SHINJUKU</button>
+    <button class="cluster-btn" data-cluster="times_square" role="tab">TIMES SQUARE</button>
+    <button class="cluster-btn" data-cluster="shibuya" role="tab">SHIBUYA</button>
+  </div>
+
+  <div class="top-stats hud">
+    <div class="stat"><span id="stat-active">--</span><label>ACTIVE</label></div>
+    <div class="stat"><span id="stat-live">--</span><label>LIVE</label></div>
+    <div class="stat"><span id="stat-persons">--</span><label>PEOPLE</label></div>
+    <div class="stat"><span id="stat-vehicles">--</span><label>VEHICLES</label></div>
+    <div class="stat"><span id="stat-entities">--</span><label>ENTITIES</label></div>
+    <div class="stat stat-wide"><span id="stat-cams">--</span><label>CAMERAS</label></div>
+  </div>
+
+  <aside class="panel cameras-panel hud" id="cameras-panel">
+    <div class="panel-head">
+      <span class="panel-title">CAMERA GRID</span>
+      <span class="mono muted" id="camera-count">--</span>
+    </div>
+    <div class="camera-list" id="camera-list"></div>
+    <div class="layers">
+      <span class="panel-title small">LAYERS</span>
+      <label class="toggle"><input type="checkbox" id="toggle-fov" checked /><span>FOV cones</span></label>
+      <label class="toggle"><input type="checkbox" id="toggle-heat" /><span>Crowd heat</span></label>
+      <label class="toggle"><input type="checkbox" id="toggle-handoff" checked /><span>Cross-camera links</span></label>
+      <label class="toggle"><input type="checkbox" id="toggle-labels" checked /><span>Camera labels</span></label>
+    </div>
+  </aside>
+
+  <div class="right-rail hud" id="right-rail">
+    <aside class="panel inspector is-hidden" id="inspector">
+      <div class="panel-head">
+        <span class="panel-title">LIVE FEED INSPECTOR</span>
+        <span class="source-badge" id="inspector-badge">ARCHIVE</span>
+        <button class="icon-btn close" id="inspector-close" aria-label="Close">×</button>
+      </div>
+      <div class="feed-wrap">
+        <img id="inspector-img" alt="Camera frame" />
+        <canvas id="inspector-canvas"></canvas>
+        <div class="feed-scan"></div>
+        <div class="feed-empty is-hidden" id="inspector-empty">NO CACHED FRAME</div>
+      </div>
+      <div class="feed-body">
+        <div class="feed-title" id="inspector-name">--</div>
+        <div class="feed-meta mono" id="inspector-meta">--</div>
+        <div class="telemetry-grid" id="inspector-telemetry"></div>
+        <div class="feed-actions">
+          <button class="mini-btn" id="inspector-map">SHOW ON MAP</button>
+          <button class="mini-btn" id="inspector-wall">OPEN WALL</button>
+        </div>
+        <div class="panel-title small">DETECTIONS <span id="inspector-det-count" class="muted">0</span></div>
+        <div class="det-list" id="inspector-detections"></div>
+        <div class="panel-title small">CROSS-CAMERA LINKS</div>
+        <div class="link-list" id="inspector-links"></div>
+      </div>
+    </aside>
+
+    <aside class="panel detail-panel is-hidden" id="detail-panel">
+      <button class="icon-btn close" id="detail-close" aria-label="Close">×</button>
+      <div class="panel-head"><span class="panel-title">TRACK TRACE</span><span class="mono muted" id="detail-class">--</span></div>
+      <div id="detail-body"></div>
+    </aside>
+
+    <div class="panel results-panel is-hidden" id="results-panel">
+      <div class="panel-head">
+        <span class="panel-title" id="results-title">SEARCH RESULTS</span>
+        <button class="icon-btn close" id="results-close" aria-label="Close">×</button>
+      </div>
+      <div id="results-body" class="results-body"></div>
+    </div>
+  </div>
+
+  <div class="search-shell hud">
+    <form id="search-form" autocomplete="off">
+      <span class="search-icon">⌕</span>
+      <input id="search-input" type="search" placeholder="Search the street in plain English   /" aria-label="Search the street in plain English" />
+      <button type="submit" class="search-go">SEARCH</button>
+    </form>
+    <div class="search-controls">
+      <div class="seg" id="mode-tabs" role="tablist" aria-label="Search mode">
+        <button type="button" data-mode="all" class="is-active">ALL</button>
+        <button type="button" data-mode="live">LIVE ONLY</button>
+        <button type="button" data-mode="historical">HISTORICAL</button>
+      </div>
+      <div class="seg" id="window-tabs" role="tablist" aria-label="Search time window">
+        <button type="button" data-window="5m">5M</button>
+        <button type="button" data-window="1h">1H</button>
+        <button type="button" data-window="24h">24H</button>
+        <button type="button" data-window="all" class="is-active">ALL / REPLAY</button>
+      </div>
+      <label class="sort-select" for="search-sort">SORT
+        <select id="search-sort">
+          <option value="relevance">Relevance</option>
+          <option value="live">Live First</option>
+          <option value="recent">Most Recent</option>
+        </select>
+      </label>
+    </div>
+    <div class="search-chips" id="search-chips">
+      <button data-q="red jacket with backpack">red jacket with backpack</button>
+      <button data-q="yellow cab">yellow cab</button>
+      <button data-q="person in a black coat">person in a black coat</button>
+      <button data-q="white delivery truck">white delivery truck</button>
+    </div>
+  </div>
+
+  <footer class="footer hud">
+    <div class="live-pill"><span class="live-dot"></span><span id="mode-label">REPLAY</span></div>
+    <div class="ticker">
+      <span class="ticker-label">EVENTS</span>
+      <div class="ticker-track" id="event-ticker">monitoring watchlist · no events yet</div>
+    </div>
+    <span class="mono muted" id="clock">--:--:--</span>
+  </footer>
+
+  <div class="modal is-hidden" id="wall-modal" role="dialog" aria-label="Multi-camera wall">
+    <div class="wall-shell panel">
+      <div class="panel-head">
+        <span class="panel-title">MULTI-CAM WALL · <span id="wall-cluster">SHINJUKU</span></span>
+        <div class="seg grid-seg" id="wall-density" aria-label="Wall grid density">
+          <button type="button" data-grid="2" class="is-active">2×2</button>
+          <button type="button" data-grid="3">3×3</button>
+        </div>
+        <button class="icon-btn close" id="wall-close" aria-label="Close">×</button>
+      </div>
+      <div class="wall-grid grid-2" id="wall-grid"></div>
+    </div>
+  </div>
+
+  <aside class="drawer is-hidden" id="alerts-drawer" aria-label="Watchlist and alerts">
+    <div class="drawer-head">
+      <span class="panel-title">WATCHLIST &amp; ALERTS</span>
+      <span class="source-badge is-live" id="alerts-live-count">0 LIVE</span>
+      <button class="icon-btn close" id="alerts-close" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-scroll">
+      <div class="panel-title small">ACTIVE RULES</div>
+      <div id="rules-list" class="rules-list"></div>
+      <div class="panel-title small">ADD RULE</div>
+      <form id="rule-form" class="rule-form">
+        <input id="rule-name" placeholder="Rule name" value="Crowd watch" />
+        <select id="rule-type">
+          <option value="crowd_threshold">Crowd threshold</option>
+          <option value="query_match">Query match</option>
+          <option value="dwell">Dwell time</option>
+        </select>
+        <input id="rule-threshold" type="number" min="1" value="4" title="Threshold" />
+        <select id="rule-class">
+          <option value="any">Any class</option>
+          <option value="person">Person</option>
+          <option value="vehicle">Vehicle</option>
+        </select>
+        <input id="rule-camera" placeholder="Camera id or all" value="all" />
+        <input id="rule-query" placeholder="Query (query_match only)" />
+        <button type="submit">ADD RULE</button>
+      </form>
+      <div class="panel-title small">EVENT LOG</div>
+      <div id="alert-events" class="alert-events"></div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

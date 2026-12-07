@@ -1,0 +1,35 @@
+[project]
+name = "overlook"
+version = "0.1.0"
+description = "Public CCTV spatial engine: live street feeds, cross-camera tracking, plain-English search, 3D city radar."
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9,<5",
+  "torch>=2.4",
+  "torchvision>=0.19",
+  "ultralytics>=8.3",
+  "lapx>=0.5",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "httpx[socks]>=0.27",
+  "websockets>=12",
+  "pyyaml>=6",
+  "pillow>=10",
+  "transformers>=4.45",
+  "sentencepiece>=0.2",
+  "protobuf>=4",
+  "yt-dlp>=2025.1",
+  "scipy>=1.13",
+  "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "playwright>=1.45"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
