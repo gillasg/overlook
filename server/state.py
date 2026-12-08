@@ -16,6 +16,7 @@ from . import frames
 from .anomaly import AnomalyMonitor
 from .live import LiveDotTracker
 from .search import filter_results, live_class_matches, parse_nl_query, search_highlights, source_counts
+from .views import with_status
 
 SEARCH_INDEX_PATH = ROOT / "data" / "tracks" / "search_index.json"
 EARTH_R = 6371008.8
@@ -306,7 +307,7 @@ class RadarState:
     def camera_public(self, cam: dict) -> dict:
         live = self.live.has_frame(cam["id"])
         frame = self.live.latest_frame(cam["id"]) if live else None
-        return {
+        public = {
             "id": cam["id"],
             "name": cam["name"],
             "operator": cam["operator"],
@@ -346,6 +347,7 @@ class RadarState:
             "feed_state": "LIVE" if live else "ARCHIVE",
             "frame_available": bool(live or cam.get("frame_available")),
         }
+        return with_status(public)
 
     def clusters_public(self) -> list[dict]:
         out = []

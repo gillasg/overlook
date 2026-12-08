@@ -40,6 +40,11 @@ export const api = {
     const suffix = index == null ? "" : `?index=${index}`;
     return `/api/cameras/${encodeURIComponent(id)}/frame${suffix}`;
   },
+  overview: () => getJSON("/api/overview"),
+  timeline: (id) => getJSON(`/api/cameras/${encodeURIComponent(id)}/timeline`),
+  byo: () => getJSON("/api/byo"),
+  byoAdd: (cam) => requestJSON("/api/byo", { method: "POST", body: JSON.stringify(cam) }),
+  byoDelete: (id) => requestJSON(`/api/byo/${encodeURIComponent(id)}`, { method: "DELETE" }),
   alerts: () => getJSON("/api/alerts"),
   alertCreate: (rule) => requestJSON("/api/alerts", { method: "POST", body: JSON.stringify(rule) }),
   alertUpdate: (id, patch) =>

@@ -1,0 +1,108 @@
+import os
+import re
+
+import pytest
+
+os.environ["OVERLOOK_LIVE"] = "0"
+from fastapi.testclient import TestClient  # noqa: E402
+
+from server.app import app  # noqa: E402
+from server.views import byo, camera_status, redact_url  # noqa: E402
+
+STATUSES = {"live", "degraded", "archive", "offline"}
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:
+        yield c
+    byo.clear()
+
+
+def test_camera_status_rules():
+    assert camera_status({"online": False, "live": True, "last_frame_age_s": 1}) == "offline"
+    assert camera_status({"live": True, "last_frame_age_s": 4}) == "live"
+    assert camera_status({"live": True, "last_frame_age_s": 400}) == "degraded"
+    assert camera_status({"live": False, "feed_verified_live": True}) == "degraded"
+    assert camera_status({"live": False, "frame_available": True}) == "archive"
+    assert camera_status({"live": False}) == "offline"
+
+
+def test_cameras_carry_honest_status(client):
+    cams = client.get("/api/cameras").json()["cameras"]
+    assert cams
+    for cam in cams:
+        assert cam["status"] in STATUSES
+        assert cam["status_label"]
+        # Live overlay is off in tests: nothing may claim to be live.
+        assert cam["status"] != "live"
+
+
+def test_overview_counts_match_cameras(client):
+    data = client.get("/api/overview").json()
+    assert data["live_overlay"] is False
+    total = sum(data["status_counts"].values())
+    assert total == len(client.get("/api/cameras").json()["cameras"])
+    assert data["status_counts"]["live"] == 0
+    for c in data["clusters"]:
+        assert c["center"]["lat"] and c["center"]["lon"]
+        assert sum(c["status_counts"].values()) == c["camera_count"]
+        assert c["live_detections"] == 0
+        assert c["anomalies"] == 0
+
+
+def test_camera_timeline(client):
+    cam_id = next(t["camera_id"] for t in client.get("/api/tracks").json()["tracks"])
+    data = client.get(f"/api/cameras/{cam_id}/timeline").json()
+    assert data["camera_id"] == cam_id
+    assert data["count"] >= 1
+    times = [i["started_at"] for i in data["items"]]
+    assert times == sorted(times, reverse=True)
+    assert all(i["source"] == "archive" for i in data["items"])
+    assert client.get("/api/cameras/nope/timeline").status_code == 404
+
+
+def test_byo_rtsp_lifecycle(client):
+    bad = client.post("/api/byo", json={"url": "http://example.com/x", "lat": 1, "lon": 2})
+    assert bad.status_code == 400
+    res = client.post(
+        "/api/byo",
+        json={"name": "Gate", "url": "rtsp://admin:secret@192.168.1.20:554/s1", "lat": 33.79, "lon": -117.89},
+    )
+    assert res.status_code == 200
+    cam = res.json()
+    assert cam["status"] == "pending" and cam["feed_verified_live"] is False
+    assert "secret" not in cam["url"] and "admin" not in cam["url"]
+    listed = client.get("/api/byo").json()
+    assert any(c["id"] == cam["id"] for c in listed["cameras"])
+    assert client.get("/api/overview").json()["byo_cameras"] >= 1
+    assert client.delete(f"/api/byo/{cam['id']}").status_code == 200
+    assert client.delete(f"/api/byo/{cam['id']}").status_code == 404
+
+
+def test_redact_url():
+    assert redact_url("rtsp://u:p@host:554/a?b=1") == "rtsp://***@host:554/a?b=1"
+    assert redact_url("rtsp://host/a") == "rtsp://host/a"
+
+
+def test_index_template_contract(client):
+    html = client.get("/").text
+    for el_id in [
+        "map", "crumbs", "search-form", "search-input", "scope-seg", "class-seg", "window-seg", "mode-seg",
+        "btn-anomaly", "btn-rules", "btn-add-cam", "left-card", "right-card", "tpl-camera", "feed-img",
+        "feed-canvas", "feed-overlay", "pane-time", "pane-rules", "pane-pulse", "rules-drawer", "byo-modal",
+        "show-offline",
+    ]:
+        assert f'id="{el_id}"' in html, el_id
+    assert re.search(r"maplibre-gl@\d+\.\d+\.\d+/", html)
+    for name in ["app.js", "map.js", "viewer.js", "ui.js", "api.js", "ws.js", "alerts.js"]:
+        assert client.get(f"/js/{name}").status_code == 200
+    assert client.get("/css/app.css").status_code == 200
+
+
+def test_web_has_no_fog_or_fake_hud():
+    root = os.path.join(os.path.dirname(__file__), "..", "web")
+    js = open(os.path.join(root, "js", "map.js")).read()
+    assert "setFog" not in js and "setSky" not in js
+    html = open(os.path.join(root, "index.html")).read()
+    assert "grain" not in html and "vignette" not in html and "feed-scan" not in html

@@ -96,5 +96,5 @@ def test_live_endpoint_is_honest(client):
 def test_web_index_static(client):
     res = client.get("/")
     assert res.status_code == 200
-    assert "OVERLOOK" in res.text
+    assert "overlook" in res.text.lower()
     assert client.get("/favicon.svg").status_code == 200

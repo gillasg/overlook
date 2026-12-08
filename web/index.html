@@ -2,235 +2,164 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <meta name="theme-color" content="#04070d" />
-  <title>Overlook — Public CCTV Spatial Engine</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>Overlook</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet" />
   <link rel="stylesheet" href="/css/app.css" />
 </head>
-<body>
-  <div id="map" aria-label="3D city radar"></div>
-  <div class="grain"></div>
-  <div class="vignette"></div>
+<body data-level="1">
+  <div id="map" aria-label="Map of public cameras"></div>
 
-  <header class="brand hud">
-    <div class="mark"><span class="mark-core"></span></div>
-    <div>
-      <div class="eyebrow">PUBLIC CCTV SPATIAL ENGINE</div>
-      <h1>OVERLOOK</h1>
-      <div class="brand-sub">Ctrl+F for the physical world</div>
+  <!-- Top bar: brand, breadcrumb, search, filters, actions -->
+  <header class="topbar">
+    <div class="brand"><img src="/favicon.svg" alt="" width="18" height="18" /><span>Overlook</span></div>
+    <nav class="crumbs" id="crumbs" aria-label="Zoom level"></nav>
+    <form class="search" id="search-form" autocomplete="off" role="search">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" /><path d="m14 14 4 4" /></svg>
+      <input id="search-input" type="search" placeholder="Search the street — “red jacket with backpack near Shibuya”" aria-label="Plain-English spatial search" />
+      <div class="seg seg-scope" id="scope-seg" aria-label="Search scope">
+        <button type="button" data-scope="city" class="is-on">This city</button>
+        <button type="button" data-scope="all">All</button>
+      </div>
+      <kbd>/</kbd>
+    </form>
+    <div class="actions">
+      <button class="btn" id="btn-anomaly" aria-pressed="false" title="Anomaly radar (A)">Anomaly radar <span class="count" id="anomaly-count">0</span></button>
+      <button class="btn" id="btn-rules" title="Standing tripwires (R)">Tripwires <span class="count" id="rule-count">0</span></button>
+      <button class="btn btn-primary" id="btn-add-cam" title="Add your own RTSP camera (N)">+ Camera</button>
     </div>
   </header>
 
-  <div class="hud top-actions" id="top-actions">
-    <button class="hud-btn is-on" id="btn-buildings" title="Toggle 3D building extrusions (3)">
-      <span class="hud-btn-dot"></span><span id="buildings-label">3D BUILDINGS ON</span><kbd>3</kbd>
-    </button>
-    <button class="hud-btn" id="btn-heat" title="Toggle crowd density heatmap (H)">
-      <span class="hud-btn-dot"></span><span>CROWD HEAT</span><kbd>H</kbd>
-    </button>
-    <button class="hud-btn" id="btn-wall" title="Open multi-camera wall (G)">
-      <span class="hud-btn-dot"></span><span>CAM WALL</span><kbd>G</kbd>
-    </button>
-    <button class="hud-btn" id="btn-trajectories" title="Toggle cross-camera trajectories (T)">
-      <span class="hud-btn-dot"></span><span>TRAJECTORIES</span><kbd>T</kbd>
-    </button>
-    <button class="hud-btn" id="btn-anomalies" title="Open live baseline anomalies (A)">
-      <span class="hud-btn-dot"></span><span>ANOMALIES</span><span class="alert-badge" id="anomaly-badge">0</span>
-    </button>
-    <button class="hud-btn" id="btn-alerts" title="Open watchlist and alerts">
-      <span class="hud-btn-dot"></span><span>ALERTS</span><span class="alert-badge" id="alert-badge">0</span>
-    </button>
-  </div>
-
-  <div class="cluster-switch hud" id="cluster-switch" role="tablist" aria-label="City and camera cluster"></div>
-
-  <div class="top-stats hud">
-    <div class="stat"><span id="stat-active">--</span><label>ACTIVE</label></div>
-    <div class="stat"><span id="stat-live">--</span><label>LIVE</label></div>
-    <div class="stat"><span id="stat-persons">--</span><label>PEOPLE</label></div>
-    <div class="stat"><span id="stat-vehicles">--</span><label>VEHICLES</label></div>
-    <div class="stat"><span id="stat-entities">--</span><label>ENTITIES</label></div>
-    <div class="stat"><span id="stat-traj">--</span><label>TRAJ</label></div>
-    <div class="stat stat-wide"><span id="stat-cams">--</span><label>CAMERAS</label></div>
-  </div>
-
-  <aside class="panel cameras-panel hud" id="cameras-panel">
-    <div class="panel-head">
-      <span class="panel-title">CAMERA GRID</span>
-      <span class="mono muted" id="camera-count">--</span>
+  <div class="filterbar" id="filterbar">
+    <div class="seg" id="class-seg" aria-label="Class filter">
+      <button type="button" data-class="any" class="is-on">Any</button>
+      <button type="button" data-class="person">People</button>
+      <button type="button" data-class="vehicle">Vehicles</button>
     </div>
-    <div class="cluster-meta mono" id="cluster-meta">--</div>
-    <div class="camera-list" id="camera-list"></div>
-    <div class="layers">
-      <span class="panel-title small">LAYERS</span>
-      <label class="toggle"><input type="checkbox" id="toggle-fov" checked /><span>FOV cones</span></label>
-      <label class="toggle"><input type="checkbox" id="toggle-heat" /><span>Crowd heat</span></label>
-      <label class="toggle"><input type="checkbox" id="toggle-handoff" checked /><span>Cross-camera links</span></label>
-      <label class="toggle"><input type="checkbox" id="toggle-traj" checked /><span>Trajectories</span></label>
-      <label class="toggle"><input type="checkbox" id="toggle-labels" checked /><span>Camera labels</span></label>
+    <div class="seg" id="window-seg" aria-label="Time window">
+      <button type="button" data-window="5m">5m</button>
+      <button type="button" data-window="1h">1h</button>
+      <button type="button" data-window="24h">24h</button>
+      <button type="button" data-window="all" class="is-on">All</button>
+    </div>
+    <div class="seg" id="mode-seg" aria-label="Source filter">
+      <button type="button" data-mode="all" class="is-on">Live + archive</button>
+      <button type="button" data-mode="live">Live only</button>
+      <button type="button" data-mode="historical">Archive</button>
+    </div>
+  </div>
+
+  <!-- Left: Level 1 city list / Level 2 camera list -->
+  <aside class="card left" id="left-card">
+    <div class="card-head">
+      <h2 id="left-title">Cities</h2>
+      <span class="sub" id="left-sub">--</span>
+    </div>
+    <div class="card-body" id="left-body"></div>
+    <div class="legend" id="legend">
+      <span><i class="dot s-live"></i>Live</span>
+      <span><i class="dot s-degraded"></i>Degraded</span>
+      <span><i class="dot s-archive"></i>Archive</span>
+      <label class="check"><input type="checkbox" id="show-offline" />Offline</label>
     </div>
   </aside>
 
-  <div class="right-rail hud" id="right-rail">
-    <aside class="panel inspector is-hidden" id="inspector">
-      <div class="panel-head">
-        <span class="panel-title">LIVE FEED INSPECTOR</span>
-        <span class="source-badge" id="inspector-badge">ARCHIVE</span>
-        <button class="icon-btn close" id="inspector-close" aria-label="Close">×</button>
+  <!-- Right: search results / anomaly radar / camera lock-on / target lock -->
+  <aside class="card right is-hidden" id="right-card" aria-live="polite">
+    <div class="card-head">
+      <button class="icon" id="right-back" aria-label="Back (Esc)">
+        <svg viewBox="0 0 20 20"><path d="M12 4 6 10l6 6" /></svg>
+      </button>
+      <div class="head-text">
+        <h2 id="right-title">--</h2>
+        <span class="sub" id="right-sub"></span>
       </div>
-      <div class="feed-wrap">
-        <img id="inspector-img" alt="Camera frame" />
-        <canvas id="inspector-canvas"></canvas>
-        <div class="feed-scan"></div>
-        <div class="feed-empty is-hidden" id="inspector-empty">NO CACHED FRAME</div>
-      </div>
-      <div class="feed-body">
-        <div class="feed-title" id="inspector-name">--</div>
-        <div class="feed-meta mono" id="inspector-meta">--</div>
-        <div class="telemetry-grid" id="inspector-telemetry"></div>
-        <div class="feed-actions">
-          <button class="mini-btn" id="inspector-map">SHOW ON MAP</button>
-          <button class="mini-btn" id="inspector-wall">OPEN WALL</button>
-        </div>
-        <div class="panel-title small">DETECTIONS <span id="inspector-det-count" class="muted">0</span></div>
-        <div class="det-list" id="inspector-detections"></div>
-        <div class="panel-title small">CROSS-CAMERA LINKS</div>
-        <div class="link-list" id="inspector-links"></div>
-      </div>
-    </aside>
-
-    <aside class="panel detail-panel is-hidden" id="detail-panel">
-      <button class="icon-btn close" id="detail-close" aria-label="Close">×</button>
-      <div class="panel-head"><span class="panel-title">TRACK TRACE</span><span class="mono muted" id="detail-class">--</span></div>
-      <div id="detail-body"></div>
-    </aside>
-
-    <aside class="panel trajectory-panel is-hidden" id="trajectory-panel">
-      <div class="panel-head">
-        <span class="panel-title">CROSS-CAMERA TRAJECTORY</span>
-        <span class="source-badge is-archive" id="trajectory-badge">ARCHIVE</span>
-        <button class="icon-btn close" id="trajectory-close" aria-label="Close">×</button>
-      </div>
-      <div id="trajectory-body" class="trajectory-body"></div>
-    </aside>
-
-    <aside class="panel anomaly-panel is-hidden" id="anomaly-panel">
-      <div class="panel-head">
-        <span class="panel-title">LIVE BASELINE</span>
-        <span class="mono muted" id="anomaly-state">--</span>
-        <button class="icon-btn close" id="anomaly-close" aria-label="Close">×</button>
-      </div>
-      <div id="anomaly-body" class="anomaly-body"></div>
-    </aside>
-
-    <div class="panel results-panel is-hidden" id="results-panel">
-      <div class="panel-head">
-        <span class="panel-title" id="results-title">SEARCH RESULTS</span>
-        <button class="icon-btn close" id="results-close" aria-label="Close">×</button>
-      </div>
-      <div id="results-body" class="results-body"></div>
+      <span class="pill" id="right-pill"></span>
     </div>
-  </div>
+    <div class="card-body" id="right-body"></div>
+  </aside>
 
-  <div class="search-shell hud">
-    <form id="search-form" autocomplete="off">
-      <span class="search-icon">⌕</span>
-      <input id="search-input" type="search" placeholder="Search the street in plain English   /" aria-label="Search the street in plain English" />
-      <button type="submit" class="search-go">SEARCH</button>
-    </form>
-    <div class="search-controls">
-      <div class="seg" id="mode-tabs" role="tablist" aria-label="Search mode">
-        <button type="button" data-mode="all" class="is-active">ALL</button>
-        <button type="button" data-mode="live">LIVE ONLY</button>
-        <button type="button" data-mode="historical">HISTORICAL</button>
+  <!-- Camera lock-on body template (moved into #right-body) -->
+  <template id="tpl-camera">
+    <div class="feed">
+      <img id="feed-img" alt="Camera frame" />
+      <canvas id="feed-canvas"></canvas>
+      <div class="feed-empty is-hidden" id="feed-empty">No frame available for this camera right now.</div>
+      <div class="feed-foot">
+        <span id="feed-source">--</span>
+        <label class="check"><input type="checkbox" id="feed-overlay" checked />Detections</label>
       </div>
-      <div class="seg" id="window-tabs" role="tablist" aria-label="Search time window">
-        <button type="button" data-window="5m">5M</button>
-        <button type="button" data-window="1h">1H</button>
-        <button type="button" data-window="24h">24H</button>
-        <button type="button" data-window="all" class="is-active">ALL / REPLAY</button>
-      </div>
-      <label class="sort-select" for="search-sort">SORT
-        <select id="search-sort">
-          <option value="relevance">Relevance</option>
-          <option value="live">Live First</option>
-          <option value="recent">Most Recent</option>
-        </select>
-      </label>
     </div>
-    <div class="search-chips" id="search-chips">
-      <button data-q="red jacket with backpack">red jacket with backpack</button>
-      <button data-q="yellow cab">yellow cab</button>
-      <button data-q="person in a black coat">person in a black coat</button>
-      <button data-q="white delivery truck">white delivery truck</button>
-      <button data-q="person with backpack">person with backpack</button>
-      <button data-q="white van">white van</button>
+    <div class="tabs" role="tablist">
+      <button type="button" data-tab="info" class="is-on">Overview</button>
+      <button type="button" data-tab="time">Time travel</button>
+      <button type="button" data-tab="rules">Tripwire</button>
+      <button type="button" data-tab="pulse">City pulse</button>
     </div>
-  </div>
+    <section class="tab" data-pane="info" id="pane-info"></section>
+    <section class="tab is-hidden" data-pane="time" id="pane-time"></section>
+    <section class="tab is-hidden" data-pane="rules" id="pane-rules"></section>
+    <section class="tab is-hidden" data-pane="pulse" id="pane-pulse"></section>
+  </template>
 
-  <footer class="footer hud">
-    <div class="live-pill"><span class="live-dot"></span><span id="mode-label">REPLAY</span></div>
-    <div class="ticker">
-      <span class="ticker-label">EVENTS</span>
-      <div class="ticker-track" id="event-ticker">monitoring watchlist · no events yet</div>
-    </div>
-    <span class="mono muted" id="clock">--:--:--</span>
+  <footer class="statusbar">
+    <span class="conn"><i class="dot" id="conn-dot"></i><span id="conn-label">Connecting</span></span>
+    <span id="overlay-label">--</span>
+    <span id="basemap-label">basemap loading</span>
+    <span class="grow"></span>
+    <span class="keys"><kbd>/</kbd> search <kbd>Esc</kbd> back <kbd>0</kbd> world <kbd>1–9</kbd> city <kbd>A</kbd> radar <kbd>R</kbd> tripwires <kbd>N</kbd> camera</span>
+    <span id="clock">--:--:--</span>
   </footer>
 
-  <div class="modal is-hidden" id="wall-modal" role="dialog" aria-label="Multi-camera wall">
-    <div class="wall-shell panel">
-      <div class="panel-head">
-        <span class="panel-title">MULTI-CAM WALL · <span id="wall-cluster">SHINJUKU</span></span>
-        <div class="seg grid-seg" id="wall-density" aria-label="Wall grid density">
-          <button type="button" data-grid="2" class="is-active">2×2</button>
-          <button type="button" data-grid="3">3×3</button>
-        </div>
-        <button class="icon-btn close" id="wall-close" aria-label="Close">×</button>
-      </div>
-      <div class="wall-grid grid-2" id="wall-grid"></div>
+  <!-- Tripwires drawer -->
+  <aside class="drawer is-hidden" id="rules-drawer" aria-label="Standing tripwires">
+    <div class="card-head">
+      <h2>Standing tripwires</h2>
+      <span class="sub" id="rules-sub">--</span>
+      <button class="icon" id="rules-close" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></svg></button>
     </div>
-  </div>
-
-  <aside class="drawer is-hidden" id="alerts-drawer" aria-label="Watchlist and alerts">
-    <div class="drawer-head">
-      <span class="panel-title">WATCHLIST &amp; ALERTS</span>
-      <span class="source-badge is-live" id="alerts-live-count">0 LIVE</span>
-      <button class="icon-btn close" id="alerts-close" aria-label="Close">×</button>
-    </div>
-    <div class="drawer-scroll">
-      <div class="panel-title small">ACTIVE RULES</div>
-      <div id="rules-list" class="rules-list"></div>
-      <div class="panel-title small">ADD RULE</div>
-      <form id="rule-form" class="rule-form">
-        <input id="rule-name" placeholder="Rule name" value="Crowd watch" />
-        <select id="rule-type">
-          <option value="crowd_threshold">Crowd threshold</option>
-          <option value="query_match">Query match</option>
-          <option value="dwell">Dwell time</option>
-        </select>
-        <input id="rule-threshold" type="number" min="1" value="4" title="Threshold" />
-        <select id="rule-class">
-          <option value="any">Any class</option>
-          <option value="person">Person</option>
-          <option value="vehicle">Vehicle</option>
-        </select>
-        <input id="rule-camera" placeholder="Camera id or all" value="all" />
-        <input id="rule-query" placeholder="Query (query_match only)" />
-        <button type="submit">ADD RULE</button>
-      </form>
-      <div class="panel-title small">EVENT LOG</div>
-      <div id="alert-events" class="alert-events"></div>
+    <div class="card-body">
+      <p class="note">Rules run against live overlay detections only, every 2 s. Archive replay never fires a rule.</p>
+      <div id="rule-form-slot"></div>
+      <h3>Rules</h3>
+      <div id="rules-list"></div>
+      <h3>Event log</h3>
+      <div id="alert-events"></div>
     </div>
   </aside>
+
+  <!-- BYO RTSP modal -->
+  <div class="modal is-hidden" id="byo-modal" role="dialog" aria-modal="true" aria-labelledby="byo-title">
+    <form class="card modal-card" id="byo-form">
+      <div class="card-head"><h2 id="byo-title">Add your own camera</h2></div>
+      <div class="card-body">
+        <p class="note">Register an RTSP camera you own. The server stores a redacted URL in memory and never connects to it; it stays <b>pending</b> until your local pipeline ingests it. It will never be shown as live before then.</p>
+        <label class="field">Name<input id="byo-name" maxlength="80" placeholder="Front gate" /></label>
+        <label class="field">RTSP URL<input id="byo-url" required placeholder="rtsp://user:pass@192.168.1.20:554/stream1" /></label>
+        <div class="row2">
+          <label class="field">Latitude<input id="byo-lat" type="number" step="any" required /></label>
+          <label class="field">Longitude<input id="byo-lon" type="number" step="any" required /></label>
+        </div>
+        <label class="field">Heading (°)<input id="byo-heading" type="number" step="1" value="0" /></label>
+        <div class="form-error" id="byo-error"></div>
+        <div id="byo-list"></div>
+      </div>
+      <div class="card-foot">
+        <button type="button" class="btn" id="byo-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add camera</button>
+      </div>
+    </form>
+  </div>
 
   <div class="toast" id="toast" role="status"></div>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
   <script type="module" src="/js/app.js"></script>
 </body>
 </html>

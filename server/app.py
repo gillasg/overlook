@@ -20,6 +20,7 @@ from pipeline.gemini_decision import GeminiDecisionClient, anomaly_prompt
 from . import frames
 from .alerts import alerts
 from .state import state
+from .views import byo, camera_timeline, overview
 
 WEB_DIR = ROOT / "web"
 DATA_DIR = ROOT / "data"
@@ -76,6 +77,14 @@ class AlertRulePatch(BaseModel):
     window_end: str | None = None
 
 
+class ByoCameraIn(BaseModel):
+    name: str = Field("My camera", max_length=80)
+    url: str = Field(..., min_length=8, max_length=500)
+    lat: float
+    lon: float
+    heading_deg: float = 0.0
+
+
 class TriageIn(BaseModel):
     text: str = ""
     watchlist: str | None = None
@@ -111,6 +120,40 @@ def cameras(cluster: str | None = None):
         if cluster in (None, "all") or c["cluster"] == cluster
     ]
     return {"cameras": items, "count": len(items)}
+
+
+@app.get("/api/overview")
+def overview_view():
+    return overview(state)
+
+
+@app.get("/api/byo")
+def byo_list():
+    items = byo.list()
+    return {"cameras": items, "count": len(items), "ingest": "local pipeline only; the server never connects to these URLs"}
+
+
+@app.post("/api/byo")
+def byo_add(payload: ByoCameraIn):
+    try:
+        return byo.add(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.delete("/api/byo/{cam_id}")
+def byo_delete(cam_id: str):
+    if not byo.delete(cam_id):
+        raise HTTPException(404, f"unknown BYO camera {cam_id}")
+    return {"deleted": cam_id}
+
+
+@app.get("/api/cameras/{camera_id}/timeline")
+def camera_timeline_view(camera_id: str, limit: int = Query(120, ge=1, le=500)):
+    payload = camera_timeline(state, camera_id, limit=limit)
+    if payload is None:
+        raise HTTPException(404, f"unknown camera {camera_id}")
+    return payload
 
 
 @app.get("/api/cameras/{camera_id}")

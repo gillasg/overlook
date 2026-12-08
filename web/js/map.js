@@ -1,490 +1,371 @@
-const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+// Map layer: native dark vector basemap on a globe, honest camera status dots,
+// FOV cones, tracks, cross-camera trails. No fog, no sky haze, no repaint flash.
 
-const CAMERA_FILL = ["match", ["get", "tier"], "spatial_radar", "#ffc46b", "#6fe6ff"];
-const SOURCE_FILL = ["match", ["get", "source"], "live", "#6fe6ff", "#ffc46b"];
+export const STATUS_COLOR = {
+  live: "#3ddc97",
+  degraded: "#f2b544",
+  archive: "#8792a8",
+  offline: "#4b5260",
+  pending: "#7aa2ff",
+};
+const SOURCE_COLOR = { live: STATUS_COLOR.live, archive: "#c9a46a" };
+const TARGET_COLOR = "#e8edf5";
+
+const DARK_STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
+const BG = "#0b0d12";
 
 const emptyFC = () => ({ type: "FeatureCollection", features: [] });
+const statusExpr = (prop = "status") => [
+  "match", ["get", prop],
+  "live", STATUS_COLOR.live,
+  "degraded", STATUS_COLOR.degraded,
+  "archive", STATUS_COLOR.archive,
+  "pending", STATUS_COLOR.pending,
+  STATUS_COLOR.offline,
+];
+
+// Last-resort basemap: raster dark tiles, so the map is never a blank grey sheet.
+function fallbackStyle() {
+  return {
+    version: 8,
+    projection: { type: "globe" },
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {
+      carto: {
+        type: "raster",
+        tiles: ["a", "b", "c", "d"].map((s) => `https://${s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png`),
+        tileSize: 256,
+        attribution: "© OpenStreetMap contributors © CARTO",
+      },
+    },
+    layers: [
+      { id: "background", type: "background", paint: { "background-color": BG } },
+      { id: "carto", type: "raster", source: "carto", paint: { "raster-fade-duration": 0 } },
+    ],
+  };
+}
+
+async function loadBaseStyle() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const res = await fetch(DARK_STYLE_URL, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(String(res.status));
+    const style = await res.json();
+    style.projection = { type: "globe" };
+    delete style.sky;
+    delete style.fog;
+    for (const layer of style.layers) {
+      if (layer.id === "background") layer.paint = { "background-color": BG };
+      if (layer.type === "raster") layer.paint = { ...(layer.paint || {}), "raster-fade-duration": 0 };
+      // Keep only place and road names; drop POI/oneway clutter.
+      if (layer.type === "symbol" && !/^place_|highway_name/.test(layer.id)) {
+        layer.layout = { ...(layer.layout || {}), visibility: "none" };
+      }
+    }
+    return { style, kind: "vector" };
+  } catch (err) {
+    return { style: fallbackStyle(), kind: "raster-fallback" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export class RadarMap {
   constructor(container, callbacks = {}) {
+    this.container = container;
     this.callbacks = callbacks;
+    this.ready = false;
+    this.cameras = [];
+    this.byo = [];
+    this.activity = new Map();
     this.targets = new Map();
     this.current = new Map();
     this.trackMeta = new Map();
-    this.cameraList = [];
-    this.activity = new Map();
+    this.showOffline = false;
     this.lastFrame = 0;
-    this.lastPulse = 0;
-    this.ready = false;
-    this.buildingsVisible = true;
-    this.buildingOpacity = 0.82;
-    this._buildingRaf = null;
+    this.basemap = "loading";
+    this.init();
+  }
 
+  async init() {
+    const { style, kind } = await loadBaseStyle();
+    this.basemap = kind;
     this.map = new maplibregl.Map({
-      container,
-      style: STYLE_URL,
-      center: [139.7009, 35.694],
-      zoom: 16,
-      pitch: 55,
-      bearing: 24,
-      antialias: true,
+      container: this.container,
+      style,
+      center: [-20, 28],
+      zoom: 1.5,
+      pitch: 0,
+      bearing: 0,
       attributionControl: false,
-      maxPitch: 75,
+      maxPitch: 70,
+      fadeDuration: 0,
+      renderWorldCopies: false,
     });
     this.map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
     window.__overlookMap = this.map;
-
     this.map.on("load", () => {
-      this.applyDarkStyle();
-      this.addSourcesAndLayers();
+      this.addLayers();
       this.ready = true;
-      this.callbacks.onReady?.();
+      this.callbacks.onReady?.(kind);
       this.animate = this.animate.bind(this);
       requestAnimationFrame(this.animate);
     });
-
+    this.map.on("error", (e) => console.warn("map error", e?.error?.message || e));
     window.addEventListener("resize", () => this.map.resize());
   }
 
-  setSky() {
-    try {
-      this.map.setSky({
-        "sky-color": "#05070c",
-        "horizon-color": "#0a1a2a",
-        "fog-color": "#05070c",
-        "fog-ground-blend": 0.45,
-        "horizon-fog-blend": 0.5,
-        "sky-horizon-blend": 0.7,
-        "atmosphere-blend": 0.85,
-      });
-    } catch (err) { /* older maplibre */ }
-    try {
-      this.map.setFog({ color: "#05070c", "high-color": "#0a1a2a", "horizon-blend": 0.4, "space-color": "#020408", "star-intensity": 0.1 });
-    } catch (err) { /* noop */ }
-  }
-
-  applyDarkStyle() {
-    const map = this.map;
-    this.setSky();
-    const paint = (layer, prop, value) => {
-      if (map.getLayer(layer)) {
-        try { map.setPaintProperty(layer, prop, value); } catch (err) { /* noop */ }
-      }
-    };
-    paint("background", "background-color", "#04070d");
-    paint("water", "fill-color", "#050c16");
-    paint("waterway", "line-color", "#071421");
-    paint("landcover_grass", "fill-color", "#071017");
-    paint("landuse", "fill-color", "#071018");
-    paint("building", "fill-color", "#0a131e");
-    paint("building", "fill-outline-color", "rgba(90,160,200,0.10)");
-    paint("building-3d", "fill-extrusion-color", [
-      "interpolate", ["linear"], ["get", "render_height"],
-      0, "#0a1522", 40, "#0d1d2e", 120, "#10283e", 300, "#13344e",
-    ]);
-    paint("building-3d", "fill-extrusion-opacity", 0.82);
-    paint("boundary_state", "line-color", "rgba(90,160,200,0.12)");
-    paint("boundary_country", "line-color", "rgba(90,160,200,0.18)");
-    paint("road_area_pattern", "fill-color", "#070d14");
-
-    for (const layer of map.getStyle().layers || []) {
-      if (layer.type === "symbol") {
-        if (layer.id !== "overlook-camera-label") {
-          try { map.setLayoutProperty(layer.id, "visibility", "none"); } catch (err) { /* noop */ }
-        }
-        continue;
-      }
-      const id = layer.id || "";
-      if (layer.type === "line" && /^(road|bridge|tunnel)_/.test(id)) {
-        const casing = id.endsWith("_casing") || id.includes("_casing");
-        const major = /motorway|trunk_primary|secondary_tertiary/.test(id) && !casing;
-        const color = casing ? "#08111a" : major ? "#152a3d" : "#0e1a26";
-        try { map.setPaintProperty(id, "line-color", color); } catch (err) { /* noop */ }
-        try { map.setPaintProperty(id, "line-opacity", 0.92); } catch (err) { /* noop */ }
-      } else if (layer.type === "fill" && /water|landcover|landuse|road_area/.test(id)) {
-        try { map.setPaintProperty(id, "fill-color", id.includes("water") ? "#050c15" : "#060d14"); } catch (err) { /* noop */ }
-      }
-    }
-  }
-
-  addSourcesAndLayers() {
+  addLayers() {
     const map = this.map;
     const firstSymbol = (map.getStyle().layers || []).find((l) => l.type === "symbol")?.id;
+    for (const id of ["clusters", "fovs", "cameras", "byo", "tracks", "links", "trajectories", "search", "trace", "trace-nodes"]) {
+      map.addSource(`ov-${id}`, { type: "geojson", data: emptyFC() });
+    }
+    const add = (layer, before = firstSymbol) => map.addLayer(layer, before);
 
-    map.addSource("overlook-fovs", { type: "geojson", data: emptyFC() });
-    map.addSource("overlook-cameras", { type: "geojson", data: emptyFC() });
-    map.addSource("overlook-tracks", { type: "geojson", data: emptyFC() });
-    map.addSource("overlook-heat", { type: "geojson", data: emptyFC() });
-    map.addSource("overlook-links", { type: "geojson", data: emptyFC() });
-    map.addSource("overlook-trajectories", { type: "geojson", data: emptyFC() });
-    map.addSource("overlook-search", { type: "geojson", data: emptyFC() });
-    map.addSource("overlook-trace", { type: "geojson", data: emptyFC() });
-
-    const add = (layer) => map.addLayer(layer, firstSymbol);
+    // 3D buildings: only when the vector basemap is present, faded in past z15.
+    if (map.getSource("openmaptiles")) {
+      add({
+        id: "ov-buildings",
+        type: "fill-extrusion",
+        source: "openmaptiles",
+        "source-layer": "building",
+        minzoom: 14.5,
+        paint: {
+          "fill-extrusion-color": "#161b25",
+          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
+          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+          "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, 0, 15.5, 0.85],
+        },
+      });
+    }
 
     add({
-      id: "overlook-fov-fill",
-      type: "fill",
-      source: "overlook-fovs",
+      id: "ov-fov-fill", type: "fill", source: "ov-fovs", minzoom: 12,
+      paint: { "fill-color": statusExpr(), "fill-opacity": ["+", 0.06, ["*", ["get", "activity"], 0.16]] },
+    });
+    add({
+      id: "ov-fov-line", type: "line", source: "ov-fovs", minzoom: 12,
+      paint: { "line-color": statusExpr(), "line-width": 1, "line-opacity": 0.45 },
+    });
+
+    for (const source of ["archive", "live"]) {
+      add({
+        id: `ov-traj-${source}`, type: "line", source: "ov-trajectories",
+        filter: ["==", ["get", "source"], source],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": SOURCE_COLOR[source], "line-width": 1.6, "line-opacity": 0.55,
+          ...(source === "archive" ? { "line-dasharray": [2, 2] } : {}),
+        },
+      });
+      add({
+        id: `ov-links-${source}`, type: "line", source: "ov-links",
+        filter: ["==", ["get", "source"], source],
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": SOURCE_COLOR[source], "line-width": 1.2, "line-opacity": 0.5,
+          ...(source === "archive" ? { "line-dasharray": [1, 2] } : {}),
+        },
+      });
+    }
+
+    add({
+      id: "ov-tracks", type: "circle", source: "ov-tracks", minzoom: 13,
       paint: {
-        "fill-color": CAMERA_FILL,
-        "fill-opacity": ["+", 0.09, ["*", ["coalesce", ["get", "activity"], 0], 0.18]],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 2.2, 18, 5],
+        "circle-color": ["match", ["get", "source"], "live", SOURCE_COLOR.live, SOURCE_COLOR.archive],
+        "circle-opacity": ["case", ["get", "active"], 0.95, 0.15],
+        "circle-stroke-color": BG, "circle-stroke-width": 1,
+      },
+    });
+
+    add({
+      id: "ov-search", type: "circle", source: "ov-search",
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 5, 18, 10],
+        "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": TARGET_COLOR, "circle-stroke-width": 1.6,
+      },
+    });
+
+    add({
+      id: "ov-trace", type: "line", source: "ov-trace",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": TARGET_COLOR, "line-width": 2.6, "line-opacity": 0.95 },
+    });
+    add({
+      id: "ov-trace-nodes", type: "circle", source: "ov-trace-nodes",
+      paint: {
+        "circle-radius": 5, "circle-color": BG,
+        "circle-stroke-color": TARGET_COLOR, "circle-stroke-width": 2,
+      },
+    });
+
+    // Cameras: status dot with a dark ring; selected camera gets a white ring.
+    add({
+      id: "ov-camera", type: "circle", source: "ov-cameras", minzoom: 9,
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3, 14, 5, 18, 8],
+        "circle-color": statusExpr(),
+        "circle-stroke-color": ["case", ["get", "selected"], "#ffffff", BG],
+        "circle-stroke-width": ["case", ["get", "selected"], 2.5, 1.5],
       },
     });
     add({
-      id: "overlook-fov-line",
-      type: "line",
-      source: "overlook-fovs",
+      id: "ov-byo", type: "circle", source: "ov-byo", minzoom: 9,
       paint: {
-        "line-color": CAMERA_FILL,
-        "line-width": 1.4,
-        "line-opacity": 0.7,
-        "line-dasharray": [3, 3],
-      },
-    });
-
-    add({
-      id: "overlook-heat",
-      type: "heatmap",
-      source: "overlook-heat",
-      layout: { visibility: "none" },
-      paint: {
-        "heatmap-weight": ["coalesce", ["get", "weight"], 1],
-        "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 12, 0.55, 18, 1.5],
-        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 12, 12, 18, 36],
-        "heatmap-opacity": 0.72,
-        "heatmap-color": [
-          "interpolate", ["linear"], ["heatmap-density"],
-          0, "rgba(4,7,13,0)",
-          0.15, "rgba(40,120,180,0.35)",
-          0.4, "rgba(80,220,255,0.55)",
-          0.7, "rgba(180,120,255,0.65)",
-          1, "rgba(255,120,160,0.82)",
-        ],
-      },
-    });
-
-    add({
-      id: "overlook-camera-halo",
-      type: "circle",
-      source: "overlook-cameras",
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7, 18, 20],
-        "circle-color": CAMERA_FILL,
-        "circle-blur": 1,
-        "circle-opacity": 0.32,
+        "circle-radius": 5, "circle-color": BG,
+        "circle-stroke-color": STATUS_COLOR.pending, "circle-stroke-width": 2,
       },
     });
     add({
-      id: "overlook-camera-dot",
-      type: "circle",
-      source: "overlook-cameras",
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 18, 7],
-        "circle-color": CAMERA_FILL,
-        "circle-stroke-color": "#04070d",
-        "circle-stroke-width": 1.5,
-        "circle-opacity": ["case", ["get", "online"], 0.95, 0.35],
-      },
-    });
-    add({
-      id: "overlook-camera-label",
-      type: "symbol",
-      source: "overlook-cameras",
+      id: "ov-camera-label", type: "symbol", source: "ov-cameras", minzoom: 15.2,
       layout: {
-        "text-field": ["get", "short"],
-        "text-size": 10,
-        "text-font": ["Noto Sans Regular"],
-        "text-offset": [0, 1.15],
-        "text-anchor": "top",
-        "text-letter-spacing": 0.08,
-        "text-allow-overlap": false,
+        "text-field": ["get", "short"], "text-size": 11,
+        "text-font": ["Noto Sans Regular"], "text-offset": [0, 1.1], "text-anchor": "top",
+        "text-optional": true,
       },
-      paint: { "text-color": "#8fb6cc", "text-halo-color": "#04070d", "text-halo-width": 1.2 },
-    });
+      paint: { "text-color": "#aab3c2", "text-halo-color": BG, "text-halo-width": 1.4 },
+    }, undefined);
 
-    for (const source of ["archive", "live"]) {
-      const color = source === "live" ? "#6fe6ff" : "#ffc46b";
-      add({
-        id: `overlook-links-${source}-glow`,
-        type: "line",
-        source: "overlook-links",
-        filter: ["==", ["get", "source"], source],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": color, "line-width": source === "live" ? 9 : 6, "line-opacity": source === "live" ? 0.2 : 0.12, "line-blur": 6 },
-      });
-      add({
-        id: `overlook-links-${source}`,
-        type: "line",
-        source: "overlook-links",
-        filter: ["==", ["get", "source"], source],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": color,
-          "line-width": source === "live" ? 2 : 1.3,
-          "line-opacity": source === "live" ? 0.92 : 0.62,
-          "line-dasharray": source === "live" ? [1, 0] : [2, 3],
-        },
-      });
-    }
-
-    for (const source of ["archive", "live"]) {
-      const color = source === "live" ? "#6fe6ff" : "#ffc46b";
-      add({
-        id: `overlook-traj-${source}-glow`,
-        type: "line",
-        source: "overlook-trajectories",
-        filter: ["==", ["get", "source"], source],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": color, "line-width": 10, "line-opacity": 0.16, "line-blur": 7 },
-      });
-      add({
-        id: `overlook-traj-${source}`,
-        type: "line",
-        source: "overlook-trajectories",
-        filter: ["==", ["get", "source"], source],
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: {
-          "line-color": color,
-          "line-width": 2.1,
-          "line-opacity": 0.88,
-          "line-dasharray": source === "live" ? [1, 0] : [3, 2],
-        },
-      });
-    }
-
+    // Level-1 cluster beacons (hidden once zoomed into a city).
     add({
-      id: "overlook-search-halo",
-      type: "circle",
-      source: "overlook-search",
+      id: "ov-cluster", type: "circle", source: "ov-clusters", maxzoom: 9,
       paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 12, 18, 30],
-        "circle-color": "#bff6ff",
-        "circle-opacity": 0.16,
-        "circle-blur": 1,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 6, 8, 11],
+        "circle-color": statusExpr("best"),
+        "circle-stroke-color": BG, "circle-stroke-width": 2,
       },
-    });
+    }, undefined);
     add({
-      id: "overlook-search-pin",
-      type: "circle",
-      source: "overlook-search",
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 18, 8],
-        "circle-color": "#eaffff",
-        "circle-stroke-color": "#6fe6ff",
-        "circle-stroke-width": 1.5,
-        "circle-opacity": 0.95,
+      id: "ov-cluster-label", type: "symbol", source: "ov-clusters", maxzoom: 9,
+      layout: {
+        "text-field": ["get", "label"], "text-size": 12, "text-font": ["Noto Sans Regular"],
+        "text-offset": [0, 1.2], "text-anchor": "top", "text-allow-overlap": false,
       },
-    });
+      paint: { "text-color": "#dfe5ee", "text-halo-color": BG, "text-halo-width": 1.6 },
+    }, undefined);
 
-    add({
-      id: "overlook-trace-glow",
-      type: "line",
-      source: "overlook-trace",
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#6fe6ff", "line-width": 9, "line-opacity": 0.12, "line-blur": 6 },
-    });
-    add({
-      id: "overlook-trace-line",
-      type: "line",
-      source: "overlook-trace",
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#bff6ff", "line-width": 1.8, "line-opacity": 0.9, "line-dasharray": [1.5, 1.5] },
-    });
-
-    add({
-      id: "overlook-tracks-glow",
-      type: "circle",
-      source: "overlook-tracks",
-      paint: {
-        "circle-radius": ["case", ["get", "active"], 11, 5],
-        "circle-color": SOURCE_FILL,
-        "circle-blur": 1,
-        "circle-opacity": ["case", ["get", "active"], 0.3, 0.04],
-      },
-    });
-    add({
-      id: "overlook-tracks-dot",
-      type: "circle",
-      source: "overlook-tracks",
-      paint: {
-        "circle-radius": [
-          "interpolate", ["linear"], ["zoom"],
-          12, ["case", ["==", ["get", "class_name"], "person"], 2.6, 3.1],
-          18, ["case", ["==", ["get", "class_name"], "person"], 5.2, 6.2],
-        ],
-        "circle-color": SOURCE_FILL,
-        "circle-stroke-color": "#04070d",
-        "circle-stroke-width": 1,
-        "circle-opacity": ["case", ["get", "active"], 1, 0.14],
-        "circle-stroke-opacity": ["case", ["get", "active"], 0.9, 0.1],
-      },
-    });
-
-    map.on("click", "overlook-tracks-dot", (e) => {
-      const f = e.features?.[0];
-      if (f) this.callbacks.onTrackClick?.(f.properties.id);
-    });
-    for (const layer of ["overlook-traj-archive", "overlook-traj-live"]) {
-      map.on("click", layer, (e) => {
-        const f = e.features?.[0];
-        if (f) this.callbacks.onTrajectoryClick?.(f.properties.id);
-      });
-    }
-    for (const layer of ["overlook-camera-dot", "overlook-camera-halo", "overlook-camera-label"]) {
-      map.on("click", layer, (e) => {
-        const f = e.features?.[0];
-        if (f) this.callbacks.onCameraClick?.(f.properties.id);
-      });
-    }
-    for (const layer of ["overlook-tracks-dot", "overlook-camera-dot", "overlook-camera-label", "overlook-traj-archive", "overlook-traj-live"]) {
+    const click = (layer, fn) => {
+      map.on("click", layer, (e) => { const f = e.features?.[0]; if (f) fn(f.properties); });
       map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
-    }
+    };
+    click("ov-cluster", (p) => this.callbacks.onClusterClick?.(p.id));
+    click("ov-cluster-label", (p) => this.callbacks.onClusterClick?.(p.id));
+    click("ov-camera", (p) => this.callbacks.onCameraClick?.(p.id));
+    click("ov-camera-label", (p) => this.callbacks.onCameraClick?.(p.id));
+    click("ov-tracks", (p) => this.callbacks.onTrackClick?.(p.id));
+    click("ov-byo", (p) => this.callbacks.onByoClick?.(p.id));
+    for (const s of ["archive", "live"]) click(`ov-traj-${s}`, (p) => this.callbacks.onTrajectoryClick?.(p.id));
   }
 
-  setCluster(meta) {
-    if (!meta?.center) return;
-    const layout = {
-      times_square: { zoom: 15.9, bearing: -22 },
-      shibuya: { zoom: 16.3, bearing: -8 },
-      shinjuku: { zoom: 16.3, bearing: 24 },
-      caltrans_d12_santa_ana: { zoom: 13.9, bearing: 8 },
-      caltrans_d11_san_diego: { zoom: 14.1, bearing: -8 },
-    }[meta.id] || { zoom: 16, bearing: 0 };
-    this.map.flyTo({
-      center: [meta.center.lon, meta.center.lat],
-      zoom: layout.zoom,
-      pitch: meta.id?.startsWith("caltrans") ? 45 : 55,
-      bearing: layout.bearing,
-      duration: 1400,
-      essential: true,
-      padding: { right: 390, bottom: 80 },
-    });
+  set(id, features) {
+    this.map?.getSource(`ov-${id}`)?.setData({ type: "FeatureCollection", features });
   }
 
-  shortName(name) {
-    return (name || "")
-      .replace(/^NYC DOT\s+/i, "")
-      .replace(/\(.*?\)/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 22);
+  setClusters(clusters) {
+    if (!this.ready) return;
+    const order = ["live", "degraded", "archive", "offline"];
+    this.set("clusters", (clusters || []).filter((c) => c.center).map((c) => {
+      const counts = c.status_counts || {};
+      const best = order.find((k) => (counts[k] || 0) > 0) || "offline";
+      const live = counts.live || 0;
+      return {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [c.center.lon, c.center.lat] },
+        properties: {
+          id: c.id, best,
+          label: `${String(c.name || c.id).split(" / ")[0]} · ${live ? `${live} live` : `${c.camera_count} cams`}`,
+        },
+      };
+    }));
   }
 
-  updateCameras(cameras) {
-    this.cameraList = cameras || [];
-    this.refreshCameraSources();
+  setCameras(cameras, selectedId = null) {
+    this.cameras = cameras || [];
+    this.selectedId = selectedId;
+    this.refreshCameras();
   }
 
-  updateActivity(counts) {
-    this.activity = counts instanceof Map ? counts : new Map(Object.entries(counts || {}));
-    this.refreshCameraSources();
+  setActivity(counts) {
+    this.activity = counts;
+    this.refreshCameras();
   }
 
-  refreshCameraSources() {
+  setShowOffline(show) {
+    this.showOffline = !!show;
+    this.refreshCameras();
+  }
+
+  refreshCameras() {
     if (!this.ready) return;
     const points = [];
     const fovs = [];
-    for (const cam of this.cameraList) {
-      const live = this.activity.get(cam.id) || 0;
-      const activity = Math.min(1, live / 5);
+    for (const cam of this.cameras) {
+      const status = cam.status || "archive";
+      if (status === "offline" && !this.showOffline) continue;
+      const activity = Math.min(1, (this.activity.get?.(cam.id) || 0) / 5);
       points.push({
         type: "Feature",
         geometry: { type: "Point", coordinates: [cam.lon, cam.lat] },
-        properties: {
-          id: cam.id,
-          name: cam.name,
-          short: this.shortName(cam.name),
-          tier: cam.tier || "identity_hd",
-          online: cam.online !== false,
-          heading: cam.heading_deg,
-          fov: cam.fov_deg,
-          resolution: cam.resolution,
-          operator: cam.operator,
-          feed_state: cam.feed_state || "ARCHIVE",
-          live: !!cam.live,
-          activity,
-        },
+        properties: { id: cam.id, status, short: shortName(cam.name), selected: cam.id === this.selectedId },
       });
       if (cam.fov_polygon?.length) {
         fovs.push({
           type: "Feature",
           geometry: { type: "Polygon", coordinates: [cam.fov_polygon] },
-          properties: { id: cam.id, tier: cam.tier || "identity_hd", activity },
+          properties: { id: cam.id, status, activity },
         });
       }
     }
-    this.map.getSource("overlook-cameras")?.setData({ type: "FeatureCollection", features: points });
-    this.map.getSource("overlook-fovs")?.setData({ type: "FeatureCollection", features: fovs });
+    this.set("cameras", points);
+    this.set("fovs", fovs);
   }
 
-  updateTracks(tracks) {
+  setByo(items) {
     if (!this.ready) return;
-    const nextIds = new Set();
-    for (const tr of tracks) {
-      nextIds.add(tr.id);
-      this.trackMeta.set(tr.id, tr);
-      const target = { lat: tr.lat, lon: tr.lon, active: tr.active, source: tr.source || "archive" };
-      const cur = this.current.get(tr.id);
-      if (!cur) this.current.set(tr.id, { lat: tr.lat, lon: tr.lon });
-      this.targets.set(tr.id, target);
-    }
-    for (const id of this.current.keys()) {
-      if (!nextIds.has(id)) {
-        this.current.delete(id);
-        this.targets.delete(id);
-      }
-    }
-    this.refreshTrackSource();
+    this.set("byo", (items || []).map((c) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [c.lon, c.lat] },
+      properties: { id: c.id },
+    })));
   }
 
-  refreshTrackSource() {
+  updateTracks(tracks, { showArchive = true } = {}) {
+    if (!this.ready) return;
+    const next = new Set();
+    for (const tr of tracks || []) {
+      if (!showArchive && tr.source !== "live") continue;
+      next.add(tr.id);
+      this.trackMeta.set(tr.id, tr);
+      if (!this.current.has(tr.id)) this.current.set(tr.id, { lat: tr.lat, lon: tr.lon });
+      this.targets.set(tr.id, { lat: tr.lat, lon: tr.lon });
+    }
+    for (const id of [...this.current.keys()]) {
+      if (!next.has(id)) { this.current.delete(id); this.targets.delete(id); this.trackMeta.delete(id); }
+    }
+    this.refreshTracks();
+  }
+
+  refreshTracks() {
     const features = [];
-    const heat = [];
     for (const [id, pos] of this.current) {
       const meta = this.trackMeta.get(id);
       if (!meta) continue;
-      const target = this.targets.get(id) || {};
-      const active = target.active ?? true;
-      const source = meta.source || "archive";
       features.push({
         type: "Feature",
         geometry: { type: "Point", coordinates: [pos.lon, pos.lat] },
-        properties: {
-          id,
-          class_name: meta.class_name,
-          active,
-          entity_id: meta.entity_id,
-          camera_id: meta.camera_id,
-          source,
-        },
+        properties: { id, source: meta.source === "live" ? "live" : "archive", active: !!meta.active },
       });
-      if (active) {
-        heat.push({
-          type: "Feature",
-          geometry: { type: "Point", coordinates: [pos.lon, pos.lat] },
-          properties: { weight: source === "live" ? 1.8 : 1 },
-        });
-      }
     }
-    this.map.getSource("overlook-tracks")?.setData({ type: "FeatureCollection", features });
-    this.map.getSource("overlook-heat")?.setData({ type: "FeatureCollection", features: heat });
+    this.set("tracks", features);
   }
 
   animate(ts) {
     requestAnimationFrame(this.animate);
-    if (!this.ready) return;
-    if (ts - this.lastPulse > 90) {
-      this.lastPulse = ts;
-      const pulse = 0.5 + 0.5 * Math.sin(ts / 620);
-      try {
-        this.map.setPaintProperty("overlook-fov-fill", "fill-opacity", [
-          "+", 0.09, ["*", ["coalesce", ["get", "activity"], 0], 0.1 + 0.14 * pulse],
-        ]);
-      } catch (err) { /* noop */ }
-    }
-    if (ts - this.lastFrame < 28) return;
+    if (ts - this.lastFrame < 33 || !this.current.size) return;
     this.lastFrame = ts;
     let changed = false;
     for (const [id, target] of this.targets) {
@@ -492,210 +373,104 @@ export class RadarMap {
       if (!cur) continue;
       const dLat = target.lat - cur.lat;
       const dLon = target.lon - cur.lon;
-      if (Math.abs(dLat) > 1e-9 || Math.abs(dLon) > 1e-9) {
-        cur.lat += dLat * 0.16;
-        cur.lon += dLon * 0.16;
+      if (Math.abs(dLat) > 1e-8 || Math.abs(dLon) > 1e-8) {
+        cur.lat += dLat * 0.2;
+        cur.lon += dLon * 0.2;
         changed = true;
       }
     }
-    if (changed) this.refreshTrackSource();
+    if (changed) this.refreshTracks();
   }
 
   drawLinks(links) {
     if (!this.ready) return;
-    const features = [];
-    for (const link of links || []) {
-      const coords = link.coordinates || [];
-      if (coords.length < 2) continue;
-      features.push({
-        type: "Feature",
-        geometry: { type: "LineString", coordinates: coords },
-        properties: {
-          id: link.id,
-          source: link.source || "archive",
-          entity_id: link.entity_id,
-          score: link.score,
-          distance_m: link.distance_m,
-          travel_s: link.travel_s,
-          cameras: (link.cameras || []).join(","),
-        },
-      });
-    }
-    this.map.getSource("overlook-links")?.setData({ type: "FeatureCollection", features });
+    this.set("links", (links || []).filter((l) => (l.coordinates || []).length >= 2).map((l) => ({
+      type: "Feature",
+      geometry: { type: "LineString", coordinates: l.coordinates },
+      properties: { id: l.id, source: l.source === "live" ? "live" : "archive" },
+    })));
   }
 
-  drawTrajectories(trajectories) {
+  drawTrajectories(list) {
     if (!this.ready) return;
-    const features = [];
-    for (const trajectory of trajectories || []) {
-      const coords = trajectory.coordinates || [];
-      if (coords.length < 2) continue;
-      features.push({
-        type: "Feature",
-        geometry: { type: "LineString", coordinates: coords },
-        properties: {
-          id: trajectory.entity_id || trajectory.trajectory_id,
-          source: trajectory.source || "archive",
-          label: trajectory.label || "ARCHIVE",
-          class_name: trajectory.class_name,
-          cameras: (trajectory.cameras || []).join(","),
-          distance_m: trajectory.distance_m,
-          travel_s: trajectory.travel_s,
-          match: trajectory.match,
-        },
-      });
-    }
-    this.map.getSource("overlook-trajectories")?.setData({
-      type: "FeatureCollection",
-      features,
-    });
+    this.set("trajectories", (list || []).filter((t) => (t.coordinates || []).length >= 2).map((t) => ({
+      type: "Feature",
+      geometry: { type: "LineString", coordinates: t.coordinates },
+      properties: { id: t.entity_id || t.trajectory_id, source: t.source === "live" ? "live" : "archive" },
+    })));
   }
 
   highlightSearch(points) {
     if (!this.ready) return;
-    const features = (points || [])
+    this.set("search", (points || [])
       .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon))
-      .map((p) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-        properties: {
-          id: p.track_id,
-          source: p.source || "archive",
-          score: p.score,
-        },
-      }));
-    this.map.getSource("overlook-search")?.setData({ type: "FeatureCollection", features });
+      .map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] }, properties: {} })));
   }
 
-  drawHandoffs(entities, tracks) {
-    // Backward-compatible helper: build archive links from entity track positions.
+  drawTrace(points, { fit = true } = {}) {
     if (!this.ready) return;
-    const byId = new Map((tracks || []).map((t) => [t.id, t]));
-    const links = [];
-    for (const ent of entities || []) {
-      const nodes = (ent.track_ids || [])
-        .map((id) => byId.get(id))
-        .filter(Boolean)
-        .sort((a, b) => (a.started_at || 0) - (b.started_at || 0));
-      if (nodes.length >= 2) {
-        links.push({
-          id: `archive:${ent.entity_id}`,
-          source: "archive",
-          entity_id: ent.entity_id,
-          coordinates: nodes.map((t) => [t.lon, t.lat]),
-          cameras: nodes.map((t) => t.camera_id),
-        });
-      }
-    }
-    this.drawLinks(links);
-  }
-
-  drawTrace(path, entityId = null) {
-    if (!this.ready) return;
-    const coords = [];
-    for (const p of path || []) {
-      if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) coords.push([p.lon, p.lat]);
-      if (Number.isFinite(p.last_lat) && Number.isFinite(p.last_lon)) coords.push([p.last_lon, p.last_lat]);
-    }
-    const features = coords.length >= 2 ? [{
-      type: "Feature",
-      geometry: { type: "LineString", coordinates: coords },
-      properties: { entity_id: entityId },
-    }] : [];
-    this.map.getSource("overlook-trace")?.setData({ type: "FeatureCollection", features });
-    if (coords.length >= 2) {
+    const coords = (points || [])
+      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon))
+      .map((p) => [p.lon, p.lat]);
+    this.set("trace", coords.length >= 2 ? [{ type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: {} }] : []);
+    this.set("trace-nodes", coords.map((c) => ({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: {} })));
+    if (fit && coords.length >= 2) {
       const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
-      this.map.fitBounds(bounds, {
-        padding: { top: 140, bottom: 170, left: 320, right: 400 },
-        duration: 900,
-        maxZoom: 17.6,
-      });
+      this.map.fitBounds(bounds, { padding: this.padding(80), duration: 900, maxZoom: 17.5 });
+    } else if (fit && coords.length === 1) {
+      this.flyTo(coords[0][1], coords[0][0], 17.4);
     }
   }
 
   clearTrace() {
-    this.map.getSource("overlook-trace")?.setData(emptyFC());
+    this.set("trace", []);
+    this.set("trace-nodes", []);
   }
 
-  toggleLayer(layer, visible) {
+  toggleLayer(name, visible) {
     if (!this.ready) return;
     const ids = {
-      fov: ["overlook-fov-fill", "overlook-fov-line"],
-      heat: ["overlook-heat"],
-      handoff: ["overlook-links-archive-glow", "overlook-links-archive", "overlook-links-live-glow", "overlook-links-live"],
-      traj: ["overlook-traj-archive-glow", "overlook-traj-archive", "overlook-traj-live-glow", "overlook-traj-live"],
-      labels: ["overlook-camera-label"],
-    }[layer] || [];
+      fov: ["ov-fov-fill", "ov-fov-line"],
+      traj: ["ov-traj-archive", "ov-traj-live", "ov-links-archive", "ov-links-live"],
+      tracks: ["ov-tracks"],
+      buildings: ["ov-buildings"],
+    }[name] || [];
     for (const id of ids) {
-      try { this.map.setLayoutProperty(id, "visibility", visible ? "visible" : "none"); } catch (err) { /* noop */ }
+      if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
     }
   }
 
-  toggleBuildings(visible) {
-    this.buildingsVisible = !!visible;
-    const map = this.map;
-    if (!map.getLayer("building-3d") && !map.getLayer("building")) return;
-    const target = visible ? 0.82 : 0.0;
-    if (visible) {
-      for (const id of ["building-3d", "building"]) {
-        try { map.setLayoutProperty(id, "visibility", "visible"); } catch (err) { /* noop */ }
-      }
-    }
-    if (this._buildingRaf) cancelAnimationFrame(this._buildingRaf);
-    const from = Math.min(1, Math.max(0, Number(this.buildingOpacity) || 0));
-    const started = performance.now();
-    const duration = 340;
-    const step = (now) => {
-      const t = Math.min(1, Math.max(0, (now - started) / duration));
-      const value = Math.min(1, Math.max(0, from + (target - from) * t));
-      this.buildingOpacity = value;
-      try { map.setPaintProperty("building-3d", "fill-extrusion-opacity", value); } catch (err) { /* noop */ }
-      try { map.setPaintProperty("building", "fill-opacity", Math.min(1, 0.9 * (value / 0.82))); } catch (err) { /* noop */ }
-      if (t < 1) {
-        this._buildingRaf = requestAnimationFrame(step);
-      } else {
-        this._buildingRaf = null;
-        if (!visible) {
-          try { map.setLayoutProperty("building-3d", "visibility", "none"); } catch (err) { /* noop */ }
-          try { map.setLayoutProperty("building", "visibility", "none"); } catch (err) { /* noop */ }
-        }
-      }
-    };
-    this._buildingRaf = requestAnimationFrame(step);
+  padding(extra = 0) {
+    const wide = window.innerWidth > 900;
+    return wide
+      ? { top: 90 + extra, bottom: 60 + extra, left: 340 + extra, right: (this.rightPanel ? 460 : 40) + extra }
+      : { top: 120, bottom: window.innerHeight * 0.45, left: 20, right: 20 };
   }
 
-  flyTo(lat, lon, zoom = 17.2) {
+  flyWorld() {
+    this.map?.flyTo({ center: [-20, 28], zoom: 1.5, pitch: 0, bearing: 0, duration: 1400, essential: true, padding: this.padding() });
+  }
+
+  flyCluster(meta) {
+    if (!meta?.center || !this.map) return;
+    const freeway = String(meta.id || "").startsWith("caltrans");
     this.map.flyTo({
-      center: [lon, lat],
-      zoom,
-      pitch: 50,
-      duration: 1100,
+      center: [meta.center.lon, meta.center.lat],
+      zoom: freeway ? 13.6 : 16,
+      pitch: freeway ? 30 : 50,
+      bearing: 0,
+      duration: 1800,
+      curve: 1.6,
       essential: true,
-      padding: { right: 390, bottom: 80 },
+      padding: this.padding(),
     });
   }
 
-  cameraPopup(cameraById, id) {
-    const cam = cameraById.get(id);
-    if (!cam) return;
-    const el = document.createElement("div");
-    el.className = "sam-popup-inner";
-    const badge = cam.feed_state || "ARCHIVE";
-    el.innerHTML = `
-      <div class="pop-name">${escapeHtml(cam.name)}</div>
-      <div class="pop-row">${escapeHtml(cam.operator || "")}</div>
-      <div class="pop-row">${escapeHtml(cam.resolution || "")} · ${escapeHtml(cam.tier || "")}</div>
-      <div class="pop-row">${cam.online ? "ONLINE" : "OFFLINE"} · ${escapeHtml(badge)} · ${escapeHtml(cam.calibration?.status || "unknown")}</div>
-      <button class="pop-open" type="button">OPEN LIVE FEED</button>
-    `;
-    el.querySelector(".pop-open")?.addEventListener("click", () => this.callbacks.onCameraFeed?.(id));
-    new maplibregl.Popup({ closeButton: false, className: "sam-popup", offset: 12 })
-      .setLngLat([cam.lon, cam.lat])
-      .setDOMContent(el)
-      .addTo(this.map);
+  flyTo(lat, lon, zoom = 17.2) {
+    this.map?.flyTo({ center: [lon, lat], zoom, pitch: 50, duration: 1000, essential: true, padding: this.padding() });
   }
 }
 
-function escapeHtml(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export function shortName(name) {
+  return String(name || "").replace(/^NYC DOT\s+/i, "").replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
 }

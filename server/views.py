@@ -1,0 +1,197 @@
+"""Thin read-only view models for the web UI (overview, camera status, timeline, BYO cameras).
+
+Nothing here fetches a feed or invents data: status comes from the live overlay frame age
+and the verified config flags, timelines come from processed tracks, and user-added RTSP
+cameras stay ``pending`` until the local pipeline is pointed at them.
+"""
+
+from __future__ import annotations
+
+import re
+import threading
+import time
+import uuid
+from urllib.parse import urlsplit, urlunsplit
+
+LIVE_FRESH_S = 30.0
+
+STATUS_LABELS = {
+    "live": "Live frame in the last 30 s",
+    "degraded": "Verified feed, no fresh frame right now",
+    "archive": "Archive sample only",
+    "offline": "Offline",
+}
+
+
+def camera_status(public: dict) -> str:
+    """Honest per-camera status from the public camera record."""
+    if public.get("online") is False:
+        return "offline"
+    if public.get("live"):
+        age = public.get("last_frame_age_s")
+        if age is not None and float(age) <= LIVE_FRESH_S:
+            return "live"
+        return "degraded"
+    if public.get("feed_verified_live"):
+        return "degraded"
+    if public.get("frame_available"):
+        return "archive"
+    return "offline"
+
+
+def with_status(public: dict) -> dict:
+    status = camera_status(public)
+    return {**public, "status": status, "status_label": STATUS_LABELS[status]}
+
+
+def overview(state) -> dict:
+    """Level-1 globe payload: one entry per cluster with honest status counts."""
+    snap = state.snapshot(None)
+    live_by_cluster: dict[str, dict[str, int]] = {}
+    for t in snap["tracks"]:
+        if t.get("source") != "live" or not t.get("active"):
+            continue
+        row = live_by_cluster.setdefault(t["cluster"], {"live_detections": 0, "live_persons": 0, "live_vehicles": 0})
+        row["live_detections"] += 1
+        if t["class_name"] == "person":
+            row["live_persons"] += 1
+        else:
+            row["live_vehicles"] += 1
+    anomalies = state.anomalies_snapshot(None)
+    anomaly_by_cluster: dict[str, int] = {}
+    for a in anomalies.get("anomalies", []):
+        cam = state.cameras.get(a.get("camera_id"), {})
+        if cam:
+            anomaly_by_cluster[cam["cluster"]] = anomaly_by_cluster.get(cam["cluster"], 0) + 1
+
+    clusters = []
+    totals = {"live": 0, "degraded": 0, "archive": 0, "offline": 0}
+    for meta in state.clusters_public():
+        counts = {"live": 0, "degraded": 0, "archive": 0, "offline": 0}
+        for cam in state.cameras.values():
+            if cam["cluster"] != meta["id"]:
+                continue
+            counts[camera_status(state.camera_public(cam))] += 1
+        for key, value in counts.items():
+            totals[key] += value
+        live_row = live_by_cluster.get(meta["id"], {"live_detections": 0, "live_persons": 0, "live_vehicles": 0})
+        clusters.append(
+            {
+                "id": meta["id"],
+                "name": meta.get("name"),
+                "city": meta.get("city"),
+                "country": meta.get("country"),
+                "center": meta.get("center"),
+                "camera_count": sum(counts.values()),
+                "status_counts": counts,
+                "track_count": meta.get("track_count", 0),
+                "anomalies": anomaly_by_cluster.get(meta["id"], 0),
+                **live_row,
+            }
+        )
+    return {
+        "generated_at": time.time(),
+        "live_overlay": bool(state.live.health().get("enabled")),
+        "anomaly_engine": bool(anomalies.get("enabled")),
+        "status_counts": totals,
+        "status_labels": STATUS_LABELS,
+        "clusters": clusters,
+        "byo_cameras": len(byo.list()),
+    }
+
+
+def camera_timeline(state, camera_id: str, limit: int = 120) -> dict | None:
+    """Retroactive sightings for one camera, newest first, from processed tracks only."""
+    cam = state.cameras.get(camera_id)
+    if not cam:
+        return None
+    rows = [t for t in state.tracks if t["camera_id"] == camera_id]
+    rows.sort(key=lambda t: float(t.get("started_at") or 0), reverse=True)
+    items = [
+        {
+            "track_id": t["id"],
+            "entity_id": t.get("entity_id"),
+            "class_name": t["class_name"],
+            "confidence": t.get("confidence"),
+            "started_at": t.get("started_at"),
+            "duration": t.get("duration"),
+            "crop": t.get("crop"),
+            "source": "live" if t.get("source") == "live" else "archive",
+        }
+        for t in rows[:limit]
+    ]
+    times = [float(i["started_at"]) for i in items if i["started_at"]]
+    return {
+        "camera_id": camera_id,
+        "count": len(rows),
+        "start": min(times) if times else None,
+        "end": max(times) if times else None,
+        "items": items,
+        "source": "archive" if all(i["source"] == "archive" for i in items) else "mixed",
+    }
+
+
+_RTSP_RE = re.compile(r"^rtsps?://[^\s/]+(/[^\s]*)?$", re.IGNORECASE)
+
+
+def redact_url(url: str) -> str:
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.port:
+        host = f"{host}:{parts.port}"
+    if parts.username or parts.password:
+        host = f"***@{host}"
+    return urlunsplit((parts.scheme, host, parts.path, parts.query, ""))
+
+
+class ByoRegistry:
+    """In-memory, process-local list of user-supplied RTSP cameras.
+
+    The server never connects to these URLs. Each entry stays ``pending`` and is never
+    reported as live; the local pipeline owns ingest.
+    """
+
+    def __init__(self, cap: int = 32) -> None:
+        self._lock = threading.Lock()
+        self._items: dict[str, dict] = {}
+        self.cap = cap
+
+    def add(self, *, name: str, url: str, lat: float, lon: float, heading_deg: float = 0.0) -> dict:
+        url = url.strip()
+        if not _RTSP_RE.match(url):
+            raise ValueError("url must be rtsp:// or rtsps://")
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("lat/lon out of range")
+        with self._lock:
+            if len(self._items) >= self.cap:
+                raise ValueError(f"at most {self.cap} BYO cameras")
+            cam_id = f"byo-{uuid.uuid4().hex[:8]}"
+            item = {
+                "id": cam_id,
+                "name": name.strip()[:80] or "My camera",
+                "url": redact_url(url),
+                "lat": lat,
+                "lon": lon,
+                "heading_deg": heading_deg % 360,
+                "status": "pending",
+                "status_label": "Added locally, not ingested yet",
+                "feed_verified_live": False,
+                "created_at": time.time(),
+            }
+            self._items[cam_id] = item
+            return dict(item)
+
+    def list(self) -> list[dict]:
+        with self._lock:
+            return [dict(v) for v in self._items.values()]
+
+    def delete(self, cam_id: str) -> bool:
+        with self._lock:
+            return self._items.pop(cam_id, None) is not None
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+
+
+byo = ByoRegistry()
