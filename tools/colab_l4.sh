@@ -42,6 +42,7 @@ mkdir -p "$ROOT/data/tracks" "$ROOT/data/colab"
 for remote in \
   "data/tracks/replay_colab.json" \
   "data/tracks/search_index_colab.json" \
+  "data/tracks/reid_embeddings.json" \
   "data/shibuya_benchmark.json" \
   "colab_result.json"; do
   local_name="$(basename "$remote")"

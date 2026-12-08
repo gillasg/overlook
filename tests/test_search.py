@@ -26,8 +26,12 @@ def _index():
 def test_text_query_ranks_matching_embedding():
     idx = _index()
     res = idx.search("yellow cab", k=2)
-    assert [r["track_id"] for r in res][:2] == ["b", "c"]
+    # A vehicle query must not rank pedestrians: the class gate is exact.
+    assert [r["track_id"] for r in res] == ["b"]
+    res = idx.search("person", k=2)
+    assert [r["track_id"] for r in res][:2] == ["a", "c"]
     assert res[0]["score"] > res[1]["score"]
+    assert res[0]["match_reasons"]
 
 
 def test_cluster_filter_and_limit():

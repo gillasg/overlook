@@ -1,3 +1,5 @@
+import { paintBadge } from "./viewer.js";
+
 const $ = (id) => document.getElementById(id);
 
 export function escapeHtml(s) {
@@ -43,8 +45,170 @@ export function setStats(snap) {
   $("stat-persons").textContent = s.persons ?? "--";
   $("stat-vehicles").textContent = s.vehicles ?? "--";
   $("stat-entities").textContent = s.entities ?? "--";
+  const traj = $("stat-traj");
+  if (traj) traj.textContent = s.trajectories ?? 0;
   const cams = snap.cameras || [];
   $("stat-cams").textContent = `${cams.filter((c) => c.online !== false).length}/${cams.length}`;
+}
+
+export function renderClusterSwitcher(clusters, activeId, onSelect) {
+  const el = $("cluster-switch");
+  if (!el) return;
+  el.innerHTML = "";
+  const byCity = new Map();
+  for (const cluster of clusters || []) {
+    const city = cluster.city || "Other";
+    if (!byCity.has(city)) byCity.set(city, []);
+    byCity.get(city).push(cluster);
+  }
+  for (const [city, items] of byCity) {
+    const label = document.createElement("span");
+    label.className = "cluster-city";
+    label.textContent = city.toUpperCase();
+    el.appendChild(label);
+    for (const cluster of items) {
+      const btn = document.createElement("button");
+      const active = cluster.id === activeId;
+      btn.className = `cluster-btn ${active ? "is-active" : ""}`;
+      btn.dataset.cluster = cluster.id;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(active));
+      const short = String(cluster.name || cluster.id).split(" / ")[0].toUpperCase();
+      btn.innerHTML = `${escapeHtml(short)}<span class="cluster-count">${cluster.camera_count ?? ""}</span>`;
+      btn.addEventListener("click", () => onSelect(cluster.id));
+      el.appendChild(btn);
+    }
+  }
+}
+
+export function renderClusterMeta(meta) {
+  const el = $("cluster-meta");
+  if (!el || !meta) return;
+  const cams = meta.cameras || [];
+  const operators = [...new Set(cams.map((c) => c.operator).filter(Boolean))];
+  const verified = cams.filter((c) => c.feed_verified_live).length;
+  const calibrated = cams.filter((c) => c.calibration?.verified).length;
+  const geometry = calibrated === cams.length && cams.length
+    ? "landmark-calibrated"
+    : "pose-derived · unverified";
+  el.textContent =
+    `${meta.city || ""} · ${cams.length} cams · ${verified} verified-live feeds · ` +
+    `${meta.corridor_m ?? "?"} m · geometry ${geometry} · ${operators.slice(0, 3).join(" / ")}`;
+}
+
+export function renderTrajectories(data, handlers = {}) {
+  const body = $("trajectory-body");
+  if (!body) return;
+  const list = data?.trajectories || [];
+  if (!list.length) {
+    body.innerHTML = `<div class="traj-empty">No multi-camera trajectories in this cluster yet. The graph needs two tracks crossing adjacent fields with a plausible travel time.</div>`;
+    return;
+  }
+  const counts = data.counts || {};
+  body.innerHTML = `<div class="traj-summary mono">${counts.total ?? list.length} candidates · ${counts.live ?? 0} live · ${counts.archive ?? 0} archive · travel-time + appearance gate</div>`;
+  for (const trajectory of list) {
+    const live = trajectory.source === "live";
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = `traj-card ${live ? "is-live" : "is-archive"}`;
+    card.dataset.trajectory = trajectory.entity_id;
+    card.innerHTML = `
+      <div class="traj-top">
+        ${sourceBadge(trajectory.source, { mini: true })}
+        <span class="traj-class">${escapeHtml(trajectory.class_name || "object")}</span>
+        <span class="traj-count">${(trajectory.cameras || []).length} cams</span>
+      </div>
+      <div class="traj-route">${escapeHtml((trajectory.nodes || []).map((n) => n.camera_name || n.camera_id).join(" → "))}</div>
+      <div class="traj-meta mono">${Number(trajectory.distance_m || 0).toFixed(0)} m · ${Number(trajectory.travel_s || 0).toFixed(1)} s · ${escapeHtml(trajectory.match || "travel-time")}</div>
+    `;
+    card.addEventListener("click", () => handlers.onSelect?.(trajectory));
+    body.appendChild(card);
+  }
+}
+
+export function renderTrajectoryDetail(trajectory, handlers = {}) {
+  const panel = $("trajectory-panel");
+  const body = $("trajectory-body");
+  if (!panel || !body || !trajectory) return;
+  const live = trajectory.source === "live";
+  paintBadge($("trajectory-badge"), live ? "live" : "archive");
+  const nodes = trajectory.nodes || [];
+  const handoffs = trajectory.handoffs || [];
+  body.innerHTML = `
+    <div class="traj-detail-head">
+      <h3 class="track-title">${escapeHtml(trajectory.class_name || "object")} trajectory</h3>
+      <div class="track-sub">${escapeHtml(trajectory.entity_id)} · ${escapeHtml(trajectory.match || "travel-time")} · ${escapeHtml(trajectory.appearance || "unavailable")}</div>
+    </div>
+    <div class="kv"><span class="k">CAMERAS</span><span class="v">${nodes.length}</span></div>
+    <div class="kv"><span class="k">DISTANCE</span><span class="v">${Number(trajectory.distance_m || 0).toFixed(0)} m</span></div>
+    <div class="kv"><span class="k">TRAVEL</span><span class="v">${Number(trajectory.travel_s || 0).toFixed(1)} s</span></div>
+    <div class="kv"><span class="k">MEAN SPEED</span><span class="v">${trajectory.mean_speed_mps == null ? (trajectory.overlap ? "overlap / simultaneous" : "simultaneous") : Number(trajectory.mean_speed_mps).toFixed(2) + " m/s"}</span></div>
+    <div class="panel-title small">HANDOFF TIMELINE</div>
+    <div class="handoff-timeline">
+      ${handoffs.map((h) => `
+        <div class="handoff-card ${live ? "is-live" : "is-archive"}">
+          <div class="handoff-top"><span>${escapeHtml(h.from_camera_name || h.from_camera)}</span><span class="handoff-arrow">→</span><span>${escapeHtml(h.to_camera_name || h.to_camera)}</span></div>
+          <div class="handoff-meta mono">${Number(h.gap_s || 0).toFixed(1)} s gap · ${Number(h.distance_m || 0).toFixed(0)} m${h.speed_mps == null ? "" : ` · ${Number(h.speed_mps).toFixed(1)} m/s`}${h.appearance_score == null ? "" : ` · appearance ${Number(h.appearance_score).toFixed(2)}`}</div>
+        </div>`).join("") || `<div class="meta muted">single node</div>`}
+    </div>
+    <div class="panel-title small">STOPS</div>
+    <div class="path-list">
+      ${nodes.map((n) => `
+        <div class="path-node ${live ? "is-live" : "is-archive"}">
+          <div class="cam">${escapeHtml(n.camera_name || n.camera_id)}</div>
+          <div class="meta">${Number(n.enter_lat).toFixed(5)}, ${Number(n.enter_lon).toFixed(5)} · ${escapeHtml(n.crop || "no crop")}</div>
+          <button class="mini-btn" type="button" data-cam="${escapeHtml(n.camera_id)}">OPEN</button>
+        </div>`).join("")}
+    </div>
+  `;
+  body.querySelectorAll("[data-cam]").forEach((btn) => {
+    btn.addEventListener("click", () => handlers.onOpenCamera?.(btn.dataset.cam));
+  });
+  panel.classList.remove("is-hidden");
+}
+
+export function renderAnomalies(data, handlers = {}) {
+  const body = $("anomaly-body");
+  const stateEl = $("anomaly-state");
+  if (!body) return;
+  if (stateEl) {
+    stateEl.textContent = data?.enabled
+      ? `${data.samples ?? 0} samples · z≥${data.z_threshold ?? "?"}`
+      : "live overlay off";
+  }
+  const anomalies = data?.anomalies || [];
+  if (!data?.enabled) {
+    body.innerHTML = `<div class="traj-empty">The baseline engine only counts live overlay detections. Enable the live overlay (<span class="mono">OVERLOOK_LIVE=1</span>) to arm it — replay footage is never used.</div>`;
+    return;
+  }
+  const baselineRows = (data.cameras || []).slice(0, 6);
+  const watchlist = body.querySelector("#watchlist-input")?.value || "fire truck, sudden crowd surge";
+  body.innerHTML = `
+    <div class="traj-summary mono">${anomalies.length} flagged · window ${data.window} · min ${data.min_samples} samples</div>
+    <input id="watchlist-input" class="watchlist-input" placeholder="watchlist: fire truck, sudden crowd surge" value="${escapeHtml(watchlist)}" />
+    ${anomalies.length ? anomalies.map((a) => `
+      <div class="anomaly-row ${a.kind === "spike" ? "is-spike" : "is-drop"}">
+        <div class="anomaly-top">
+          <span class="anomaly-kind">${escapeHtml(a.kind.toUpperCase())}</span>
+          <span class="anomaly-z mono">${a.z > 0 ? "+" : ""}${Number(a.z).toFixed(1)}σ</span>
+        </div>
+        <div class="anomaly-name">${escapeHtml(a.camera_name || a.camera_id)}</div>
+        <div class="anomaly-msg">${escapeHtml(a.message)}</div>
+        <button class="mini-btn" type="button" data-triage="${escapeHtml(a.camera_id)}">TRIAGE</button>
+      </div>`).join("") : `<div class="traj-empty">No z-score breach right now. Baselines warm up after ${data.min_samples} live samples.</div>`}
+    <div class="panel-title small">ROLLING BASELINE</div>
+    ${baselineRows.map((c) => `
+      <div class="baseline-row mono">
+        <span>${escapeHtml(c.name || c.camera_id)}</span>
+        <span>μ ${Number(c.mean).toFixed(1)} · σ ${Number(c.std).toFixed(1)} · n ${c.samples}</span>
+      </div>`).join("") || `<div class="meta muted">no live camera samples yet</div>`}
+  `;
+  body.querySelectorAll("[data-triage]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const watchlist = body.querySelector("#watchlist-input")?.value || "";
+      handlers.onTriage?.(btn.dataset.triage, watchlist);
+    });
+  });
 }
 
 export function renderCameraList(cameras, onSelect, crowdByCam = new Map()) {
@@ -166,6 +330,7 @@ export function renderSearchResults(data, handlers = {}) {
         <div class="result-name">${escapeHtml(r.class_name)} ${sourceBadge(r.source, { age: r.age_s, timestamp: r.timestamp, mini: true })}</div>
         <div class="result-meta">${escapeHtml(r.camera_name || r.camera_id)} · ${escapeHtml(when)}</div>
         <div class="result-meta">${Number(r.lat).toFixed(5)}, ${Number(r.lon).toFixed(5)}</div>
+        ${(r.match_reasons || []).length ? `<div class="result-reasons mono">${escapeHtml((r.match_reasons || []).join(" · "))}</div>` : ""}
         <div class="score-bar"><i style="width:${rel}%"></i></div>
       </div>
       <div class="result-side">

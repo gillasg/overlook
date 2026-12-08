@@ -123,3 +123,31 @@ def filter_results(
 def source_counts(results: list[dict]) -> dict:
     live = sum(1 for r in results if _source(r) == "live")
     return {"live": live, "archive": len(results) - live, "total": len(results)}
+
+
+def parse_nl_query(query: str):
+    """Expose the shared colour/class/accessory parser to the API layer."""
+    from pipeline.text_search import parse_query
+
+    return parse_query(query)
+
+
+def search_highlights(results: list[dict]) -> list[dict]:
+    """Map pins for the top ranked results, with honest provenance labels."""
+    highlights = []
+    for item in results:
+        lat, lon = item.get("lat"), item.get("lon")
+        if lat is None or lon is None:
+            continue
+        highlights.append(
+            {
+                "track_id": item.get("track_id"),
+                "camera_id": item.get("camera_id"),
+                "lat": lat,
+                "lon": lon,
+                "score": item.get("score"),
+                "source": item.get("source"),
+                "label": item.get("label"),
+            }
+        )
+    return highlights

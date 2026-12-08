@@ -116,6 +116,8 @@ export class RadarMap {
     map.addSource("overlook-tracks", { type: "geojson", data: emptyFC() });
     map.addSource("overlook-heat", { type: "geojson", data: emptyFC() });
     map.addSource("overlook-links", { type: "geojson", data: emptyFC() });
+    map.addSource("overlook-trajectories", { type: "geojson", data: emptyFC() });
+    map.addSource("overlook-search", { type: "geojson", data: emptyFC() });
     map.addSource("overlook-trace", { type: "geojson", data: emptyFC() });
 
     const add = (layer) => map.addLayer(layer, firstSymbol);
@@ -226,6 +228,55 @@ export class RadarMap {
       });
     }
 
+    for (const source of ["archive", "live"]) {
+      const color = source === "live" ? "#6fe6ff" : "#ffc46b";
+      add({
+        id: `overlook-traj-${source}-glow`,
+        type: "line",
+        source: "overlook-trajectories",
+        filter: ["==", ["get", "source"], source],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": color, "line-width": 10, "line-opacity": 0.16, "line-blur": 7 },
+      });
+      add({
+        id: `overlook-traj-${source}`,
+        type: "line",
+        source: "overlook-trajectories",
+        filter: ["==", ["get", "source"], source],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": color,
+          "line-width": 2.1,
+          "line-opacity": 0.88,
+          "line-dasharray": source === "live" ? [1, 0] : [3, 2],
+        },
+      });
+    }
+
+    add({
+      id: "overlook-search-halo",
+      type: "circle",
+      source: "overlook-search",
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 12, 18, 30],
+        "circle-color": "#bff6ff",
+        "circle-opacity": 0.16,
+        "circle-blur": 1,
+      },
+    });
+    add({
+      id: "overlook-search-pin",
+      type: "circle",
+      source: "overlook-search",
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 18, 8],
+        "circle-color": "#eaffff",
+        "circle-stroke-color": "#6fe6ff",
+        "circle-stroke-width": 1.5,
+        "circle-opacity": 0.95,
+      },
+    });
+
     add({
       id: "overlook-trace-glow",
       type: "line",
@@ -274,13 +325,19 @@ export class RadarMap {
       const f = e.features?.[0];
       if (f) this.callbacks.onTrackClick?.(f.properties.id);
     });
+    for (const layer of ["overlook-traj-archive", "overlook-traj-live"]) {
+      map.on("click", layer, (e) => {
+        const f = e.features?.[0];
+        if (f) this.callbacks.onTrajectoryClick?.(f.properties.id);
+      });
+    }
     for (const layer of ["overlook-camera-dot", "overlook-camera-halo", "overlook-camera-label"]) {
       map.on("click", layer, (e) => {
         const f = e.features?.[0];
         if (f) this.callbacks.onCameraClick?.(f.properties.id);
       });
     }
-    for (const layer of ["overlook-tracks-dot", "overlook-camera-dot", "overlook-camera-label"]) {
+    for (const layer of ["overlook-tracks-dot", "overlook-camera-dot", "overlook-camera-label", "overlook-traj-archive", "overlook-traj-live"]) {
       map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
     }
@@ -288,13 +345,19 @@ export class RadarMap {
 
   setCluster(meta) {
     if (!meta?.center) return;
-    const bearing = meta.id === "times_square" ? -22 : meta.id === "shibuya" ? -8 : 24;
+    const layout = {
+      times_square: { zoom: 15.9, bearing: -22 },
+      shibuya: { zoom: 16.3, bearing: -8 },
+      shinjuku: { zoom: 16.3, bearing: 24 },
+      caltrans_d12_santa_ana: { zoom: 13.9, bearing: 8 },
+      caltrans_d11_san_diego: { zoom: 14.1, bearing: -8 },
+    }[meta.id] || { zoom: 16, bearing: 0 };
     this.map.flyTo({
       center: [meta.center.lon, meta.center.lat],
-      zoom: meta.id === "times_square" ? 15.9 : 16.3,
-      pitch: 55,
-      bearing,
-      duration: 1600,
+      zoom: layout.zoom,
+      pitch: meta.id?.startsWith("caltrans") ? 45 : 55,
+      bearing: layout.bearing,
+      duration: 1400,
       essential: true,
       padding: { right: 390, bottom: 80 },
     });
@@ -461,6 +524,49 @@ export class RadarMap {
     this.map.getSource("overlook-links")?.setData({ type: "FeatureCollection", features });
   }
 
+  drawTrajectories(trajectories) {
+    if (!this.ready) return;
+    const features = [];
+    for (const trajectory of trajectories || []) {
+      const coords = trajectory.coordinates || [];
+      if (coords.length < 2) continue;
+      features.push({
+        type: "Feature",
+        geometry: { type: "LineString", coordinates: coords },
+        properties: {
+          id: trajectory.entity_id || trajectory.trajectory_id,
+          source: trajectory.source || "archive",
+          label: trajectory.label || "ARCHIVE",
+          class_name: trajectory.class_name,
+          cameras: (trajectory.cameras || []).join(","),
+          distance_m: trajectory.distance_m,
+          travel_s: trajectory.travel_s,
+          match: trajectory.match,
+        },
+      });
+    }
+    this.map.getSource("overlook-trajectories")?.setData({
+      type: "FeatureCollection",
+      features,
+    });
+  }
+
+  highlightSearch(points) {
+    if (!this.ready) return;
+    const features = (points || [])
+      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon))
+      .map((p) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+        properties: {
+          id: p.track_id,
+          source: p.source || "archive",
+          score: p.score,
+        },
+      }));
+    this.map.getSource("overlook-search")?.setData({ type: "FeatureCollection", features });
+  }
+
   drawHandoffs(entities, tracks) {
     // Backward-compatible helper: build archive links from entity track positions.
     if (!this.ready) return;
@@ -517,6 +623,7 @@ export class RadarMap {
       fov: ["overlook-fov-fill", "overlook-fov-line"],
       heat: ["overlook-heat"],
       handoff: ["overlook-links-archive-glow", "overlook-links-archive", "overlook-links-live-glow", "overlook-links-live"],
+      traj: ["overlook-traj-archive-glow", "overlook-traj-archive", "overlook-traj-live-glow", "overlook-traj-live"],
       labels: ["overlook-camera-label"],
     }[layer] || [];
     for (const id of ids) {

@@ -5,8 +5,9 @@ import { CameraViewer, paintBadge } from "./viewer.js";
 import { TrackSocket } from "./ws.js";
 import {
   clock, escapeHtml, hideDetail, hideResults, markActiveCamera, renderAlerts,
-  renderCameraList, renderInspectorLinks, renderSearchResults, renderTrackDetail,
-  setMode, setStats, toast,
+  renderAnomalies, renderCameraList, renderClusterMeta, renderClusterSwitcher,
+  renderInspectorLinks, renderSearchResults, renderTrackDetail, renderTrajectories,
+  renderTrajectoryDetail, setMode, setStats, toast,
 } from "./ui.js";
 
 const state = {
@@ -18,6 +19,10 @@ const state = {
   tracks: [],
   trackById: new Map(),
   entities: [],
+  trajectories: [],
+  trajectorySelected: null,
+  anomalies: null,
+  trajVisible: true,
   mapReady: false,
   lastSnapshot: null,
   lastMessageAt: 0,
@@ -42,6 +47,9 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
+// Exposed read-only for the headless smoke test and debugging.
+window.__overlookState = state;
+
 const radar = new RadarMap("map", {
   onReady: () => {
     state.mapReady = true;
@@ -50,6 +58,12 @@ const radar = new RadarMap("map", {
   onTrackClick: (id) => selectTrack(id),
   onCameraClick: (id) => openCamera(id),
   onCameraFeed: (id) => openCamera(id, { popup: false }),
+  onTrajectoryClick: (id) => {
+    const trajectory = (state.lastSnapshot?.trajectories || state.trajectories).find(
+      (t) => t.entity_id === id || t.trajectory_id === id,
+    );
+    if (trajectory) openTrajectory(trajectory);
+  },
 });
 
 const socket = new TrackSocket(
@@ -117,6 +131,7 @@ function refreshMap() {
   if (snap) {
     radar.updateTracks(snap.tracks || []);
     radar.drawLinks(snap.links || []);
+    radar.drawTrajectories(snap.trajectories || state.trajectories);
   }
 }
 
@@ -131,6 +146,10 @@ function applySnapshot(snap) {
   setStats(snap);
   radar.updateTracks(state.tracks);
   radar.drawLinks(snap.links || []);
+  if (snap.trajectories) {
+    state.trajectories = snap.trajectories;
+    radar.drawTrajectories(snap.trajectories);
+  }
   radar.updateActivity(activityByCamera());
   updateOpenViewers();
 }
@@ -157,18 +176,23 @@ function updateOpenViewers() {
 async function loadCluster(id) {
   const token = ++state.loadToken;
   state.cluster = id;
-  document.querySelectorAll(".cluster-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.cluster === id));
+  state.trajectorySelected = null;
+  document.body.dataset.clusterReady = "";
+  renderClusterSwitcher(state.clusters, id, loadCluster);
   closeInspector();
   closeWall();
   hideDetail();
   hideResults();
   radar.clearTrace();
+  radar.highlightSearch([]);
   try {
-    const [cluster, snap, entities, crowd] = await Promise.all([
+    const [cluster, snap, entities, crowd, trajectories, anomalies] = await Promise.all([
       api.cluster(id),
       api.tracks(id),
       api.entities(id),
       api.crowd(id).catch(() => null),
+      api.trajectories(id).catch(() => null),
+      api.anomalies(id).catch(() => null),
     ]);
     if (token !== state.loadToken) return; // a newer cluster switch won
     state.clusterMeta = cluster;
@@ -177,8 +201,15 @@ async function loadCluster(id) {
     state.entities = entities.entities || [];
     state.crowd = crowd;
     state.crowdByCam = new Map((crowd?.cameras || []).map((row) => [row.camera_id, row]));
+    state.trajectories = trajectories?.trajectories || snap.trajectories || [];
+    state.anomalies = anomalies;
     renderCameraList(state.cameras, (cam) => openCamera(cam.id), state.crowdByCam);
-    $("wall-cluster").textContent = id.replace("_", " ").toUpperCase();
+    renderClusterMeta(cluster);
+    renderTrajectories(trajectories || { trajectories: state.trajectories }, {
+      onSelect: openTrajectory,
+    });
+    renderAnomalies(anomalies, { onTriage: triageAnomaly });
+    $("wall-cluster").textContent = (cluster.name || id).toUpperCase();
     applySnapshot(snap);
     refreshMap();
     socket.connect(id);
@@ -187,8 +218,10 @@ async function loadCluster(id) {
       toast(`${meta.name} · ${meta.camera_count} cameras · ${meta.track_count} tracks`);
     }
     if (state.lastQuery) runSearch(state.lastQuery);
+    document.body.dataset.clusterReady = id;
   } catch (err) {
     console.error(err);
+    document.body.dataset.clusterError = `${id}: ${err.message}`;
     toast(`cluster load failed: ${err.message}`);
   }
 }
@@ -241,6 +274,87 @@ async function openCamera(id, { popup = true } = {}) {
     $("inspector-empty").classList.remove("is-hidden");
   }
   toast(`${cam.name} · ${cam.feed_state}`);
+}
+
+function openTrajectory(trajectory) {
+  if (!trajectory) return;
+  state.trajectorySelected = trajectory.entity_id;
+  renderTrajectoryDetail(trajectory, { onOpenCamera: (id) => openCamera(id) });
+  const nodes = trajectory.nodes || [];
+  radar.drawTrace(
+    nodes.map((n) => ({ lat: n.enter_lat ?? n.lat, lon: n.enter_lon ?? n.lon })),
+    trajectory.entity_id,
+  );
+  if (nodes.length) {
+    radar.flyTo(nodes[0].enter_lat ?? nodes[0].lat, nodes[0].enter_lon ?? nodes[0].lon, 15.4);
+  }
+  $("btn-trajectories").classList.add("is-on");
+}
+
+async function refreshTrajectories() {
+  try {
+    const data = await api.trajectories(state.cluster);
+    state.trajectories = data.trajectories || [];
+    radar.drawTrajectories(state.trajectories);
+    if (!state.trajectorySelected) {
+      renderTrajectories(data, { onSelect: openTrajectory });
+    }
+  } catch (err) {
+    console.warn("trajectory refresh failed", err);
+  }
+}
+
+function toggleTrajectories(force) {
+  const panel = $("trajectory-panel");
+  const hidden = panel.classList.contains("is-hidden");
+  state.trajVisible = force == null ? hidden : !!force;
+  $("btn-trajectories").classList.toggle("is-on", state.trajVisible);
+  $("toggle-traj").checked = state.trajVisible;
+  radar.toggleLayer("traj", state.trajVisible);
+  panel.classList.toggle("is-hidden", !state.trajVisible);
+  if (state.trajVisible) {
+    state.trajectorySelected = null;
+    refreshTrajectories();
+  }
+}
+
+async function refreshAnomalies() {
+  try {
+    const data = await api.anomalies(state.cluster);
+    state.anomalies = data;
+    renderAnomalies(data, { onTriage: triageAnomaly });
+    const badge = $("anomaly-badge");
+    if (badge) badge.textContent = String((data.anomalies || []).length);
+  } catch (err) {
+    console.warn("anomaly refresh failed", err);
+  }
+}
+
+function openAnomalies() {
+  const panel = $("anomaly-panel");
+  panel.classList.toggle("is-hidden");
+  $("btn-anomalies").classList.toggle("is-on", !panel.classList.contains("is-hidden"));
+  if (!panel.classList.contains("is-hidden")) refreshAnomalies();
+}
+
+async function triageAnomaly(cameraId, watchlist = "") {
+  const anomaly = (state.anomalies?.anomalies || []).find((a) => a.camera_id === cameraId);
+  try {
+    const res = await api.triage({
+      camera_id: cameraId,
+      anomaly: anomaly || null,
+      watchlist: watchlist || "fire truck, sudden crowd surge",
+    });
+    if (res.ok) {
+      toast(`TRIAGE · ${res.verdict} · ${res.reason}`, 6000, true);
+    } else if (res.skipped) {
+      toast("triage disabled: set OVERLOOK_GEMINI_DECISION_ENABLED=1 + GEMINI_API_KEY");
+    } else {
+      toast(`triage failed: ${res.error || "unknown"}`, 5000);
+    }
+  } catch (err) {
+    toast(`triage failed: ${err.message}`);
+  }
 }
 
 function closeInspector() {
@@ -311,6 +425,7 @@ async function runSearch(q) {
       },
       onOpenCamera: (cameraId) => openCamera(cameraId),
     });
+    radar.highlightSearch(data.highlights || data.results || []);
     setMode("LIVE + REPLAY", "live");
   } catch (err) {
     console.error(err);
@@ -504,14 +619,25 @@ function closeAlertsDrawer() {
 function closeTopLayer() {
   if (state.wallOpen) return closeWall();
   if (!$("alerts-drawer").classList.contains("is-hidden")) return closeAlertsDrawer();
+  if (!$("anomaly-panel").classList.contains("is-hidden")) return openAnomalies();
+  if (!$("trajectory-panel").classList.contains("is-hidden")) {
+    state.trajectorySelected = null;
+    $("trajectory-panel").classList.add("is-hidden");
+    $("btn-trajectories").classList.remove("is-on");
+    radar.clearTrace();
+    radar.highlightSearch([]);
+    return;
+  }
   if (state.inspectorId) return closeInspector();
   hideDetail();
   hideResults();
+  radar.highlightSearch([]);
 }
 
 function bind() {
-  document.querySelectorAll(".cluster-btn").forEach((btn) => {
-    btn.addEventListener("click", () => loadCluster(btn.dataset.cluster));
+  $("cluster-switch").addEventListener("click", (event) => {
+    const btn = event.target.closest(".cluster-btn");
+    if (btn) loadCluster(btn.dataset.cluster);
   });
 
   $("search-form").addEventListener("submit", (e) => {
@@ -541,14 +667,24 @@ function bind() {
   $("toggle-fov").addEventListener("change", (e) => radar.toggleLayer("fov", e.target.checked));
   $("toggle-heat").addEventListener("change", (e) => toggleHeat(e.target.checked));
   $("toggle-handoff").addEventListener("change", (e) => radar.toggleLayer("handoff", e.target.checked));
+  $("toggle-traj").addEventListener("change", (e) => toggleTrajectories(e.target.checked));
   $("toggle-labels").addEventListener("change", (e) => radar.toggleLayer("labels", e.target.checked));
 
   $("btn-heat").addEventListener("click", () => toggleHeat());
   $("btn-buildings").addEventListener("click", () => toggleBuildings());
   $("btn-wall").addEventListener("click", openWall);
+  $("btn-trajectories").addEventListener("click", () => toggleTrajectories());
+  $("btn-anomalies").addEventListener("click", openAnomalies);
   $("btn-alerts").addEventListener("click", openAlertsDrawer);
   $("alerts-close").addEventListener("click", closeAlertsDrawer);
   $("wall-close").addEventListener("click", closeWall);
+  $("trajectory-close").addEventListener("click", () => {
+    state.trajectorySelected = null;
+    $("trajectory-panel").classList.add("is-hidden");
+    $("btn-trajectories").classList.remove("is-on");
+    radar.clearTrace();
+  });
+  $("anomaly-close").addEventListener("click", openAnomalies);
   document.querySelectorAll("#wall-density button").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.wallGrid = Number(btn.dataset.grid);
@@ -605,6 +741,19 @@ function bind() {
     } else if (key === "g") {
       event.preventDefault();
       openWall();
+    } else if (key === "t") {
+      event.preventDefault();
+      toggleTrajectories();
+    } else if (key === "a") {
+      event.preventDefault();
+      openAnomalies();
+    } else if (/^[1-9]$/.test(event.key)) {
+      const index = Number(event.key) - 1;
+      const cluster = state.clusters[index];
+      if (cluster) {
+        event.preventDefault();
+        loadCluster(cluster.id);
+      }
     }
   });
 }
@@ -617,6 +766,7 @@ async function boot() {
   try {
     const [clusters, health] = await Promise.all([api.clusters(), api.health()]);
     state.clusters = clusters.clusters || [];
+    renderClusterSwitcher(state.clusters, clusters.default, loadCluster);
     const live = health.live?.enabled ? ` + ${health.live.cameras.length} live DOT` : "";
     $("mode-label").textContent = `REPLAY${live}`;
     await loadCluster(clusters.default || "shinjuku");
@@ -628,6 +778,13 @@ async function boot() {
   }
 
   setInterval(refreshCrowd, 5000);
+  setInterval(refreshAnomalies, 6000);
+  setInterval(() => {
+    const panel = $("trajectory-panel");
+    if (!panel.classList.contains("is-hidden") && !state.trajectorySelected) {
+      refreshTrajectories();
+    }
+  }, 10000);
 
   // Safety net: if the socket is silent for >6 s, poll the REST snapshot.
   setInterval(async () => {

@@ -18,3 +18,5 @@ data/colab/
 .ruff_cache/
 data/samples/
 data/tracks/
+
+data/status.json

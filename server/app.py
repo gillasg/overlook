@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from ingest.sources import ROOT
+from pipeline.gemini_decision import GeminiDecisionClient, anomaly_prompt
 
 from . import frames
 from .alerts import alerts
@@ -23,6 +24,7 @@ from .state import state
 WEB_DIR = ROOT / "web"
 DATA_DIR = ROOT / "data"
 CROPS_DIR = DATA_DIR / "crops"
+triage_client = GeminiDecisionClient()
 
 
 @asynccontextmanager
@@ -37,7 +39,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Overlook API",
     description="Public CCTV spatial engine: live street feeds, cross-camera tracks, plain-English search.",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -72,6 +74,13 @@ class AlertRulePatch(BaseModel):
     cooldown_s: int | None = Field(None, ge=0, le=3600)
     window_start: str | None = None
     window_end: str | None = None
+
+
+class TriageIn(BaseModel):
+    text: str = ""
+    watchlist: str | None = None
+    anomaly: dict | None = None
+    camera_id: str | None = None
 
 
 @app.get("/api/health")
@@ -201,6 +210,37 @@ def tracks(cluster: str | None = None, active_only: bool = False):
     return snap
 
 
+@app.get("/api/trajectories")
+def trajectories(
+    cluster: str | None = None,
+    source: Literal["all", "live", "archive"] = "all",
+):
+    return state.trajectories_public(cluster, source=source)
+
+
+@app.get("/api/anomalies")
+def anomalies(cluster: str | None = None):
+    return state.anomalies_snapshot(cluster)
+
+
+@app.post("/api/triage")
+def triage(payload: TriageIn):
+    status = triage_client.status()
+    if not triage_client.enabled:
+        return {"ok": False, "skipped": True, **status}
+    anomaly = payload.anomaly or {
+        "camera_id": payload.camera_id or "unknown",
+        "kind": "watchlist",
+        "count": None,
+        "mean": None,
+        "std": None,
+        "z": None,
+        "samples": None,
+    }
+    prompt = anomaly_prompt(anomaly, payload.watchlist) if not payload.text else payload.text
+    return triage_client.triage(prompt, context={"camera_id": payload.camera_id})
+
+
 @app.get("/api/tracks/{track_id}")
 def track(track_id: str):
     detail = state.track_detail(track_id)
@@ -269,6 +309,8 @@ def stats():
         "camera_online": sum(1 for c in state.cameras.values() if c.get("online")),
         "camera_total": len(state.cameras),
         "live_links": sum(1 for link in snap["links"] if link["source"] == "live"),
+        "trajectories": snap["stats"].get("trajectories", 0),
+        "anomalies": state.anomalies_snapshot(None)["anomalies"],
     }
 
 

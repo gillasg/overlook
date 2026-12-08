@@ -10,10 +10,12 @@ import time
 
 from envutil import env_flag
 from ingest.sources import ROOT, STATUS_PATH, TRACKS_PATH, load_config
+from pipeline.reid_graph import build_trajectories, link_live_tracks
 
 from . import frames
+from .anomaly import AnomalyMonitor
 from .live import LiveDotTracker
-from .search import filter_results, live_class_matches, source_counts
+from .search import filter_results, live_class_matches, parse_nl_query, search_highlights, source_counts
 
 SEARCH_INDEX_PATH = ROOT / "data" / "tracks" / "search_index.json"
 EARTH_R = 6371008.8
@@ -63,6 +65,7 @@ class RadarState:
         self.replay: dict = {}
         self.tracks: list[dict] = []
         self.entities: dict[str, dict] = {}
+        self.trajectories: list[dict] = []
         self.cameras: dict[str, dict] = {}
         self.status: dict = {}
         self.cluster_meta: dict[str, dict] = {}
@@ -73,6 +76,7 @@ class RadarState:
         self._search_error: str | None = None
         self._trends: dict[str, list[int]] = {}
         self.live = LiveDotTracker()
+        self.anomalies = AnomalyMonitor()
 
     # ------------------------------------------------------------------ loading
     def load(self) -> None:
@@ -126,6 +130,14 @@ class RadarState:
                 if tr["id"] not in self.entities[tr["entity_id"]]["track_ids"]:
                     self.entities[tr["entity_id"]]["track_ids"].append(tr["id"])
 
+        self.trajectories = list(self.replay.get("trajectories") or [])
+        if not self.trajectories and self.tracks:
+            camera_names = {cid: cam["name"] for cid, cam in self.cameras.items()}
+            self.trajectories = build_trajectories(self.tracks, camera_names=camera_names)
+        if not self.entities:
+            for trajectory in self.trajectories:
+                self.entities[trajectory["entity_id"]] = trajectory
+
         if STATUS_PATH.exists():
             try:
                 self.status = json.loads(STATUS_PATH.read_text()).get("cameras", {})
@@ -169,8 +181,11 @@ class RadarState:
         if not env_flag("LIVE", default=True):
             return
         self.live.start()
+        if self.live.enabled:
+            self.anomalies.start(self.live, self.cameras)
 
     def stop_live(self) -> None:
+        self.anomalies.stop()
         self.live.stop()
 
     # ------------------------------------------------------------------ replay
@@ -182,6 +197,35 @@ class RadarState:
     def loop_seconds(self, cluster: str | None) -> float:
         tracks = self.cluster_tracks(cluster)
         return max(10.0, max((t["duration"] for t in tracks), default=4.0) + 5.0)
+
+    def trajectories_for(self, cluster: str | None) -> list[dict]:
+        if cluster in (None, "all"):
+            return list(self.trajectories)
+        return [t for t in self.trajectories if t.get("cluster") == cluster]
+
+    def trajectories_public(self, cluster: str | None = None, source: str = "all") -> dict:
+        items = self.trajectories_for(cluster)
+        live = link_live_tracks(
+            self.live.snapshot(cluster),
+            camera_names={cid: cam["name"] for cid, cam in self.cameras.items()},
+        )
+        items = items + live
+        if source in ("live", "archive"):
+            items = [t for t in items if t.get("source") == source]
+        return {
+            "generated_at": time.time(),
+            "cluster": cluster or "all",
+            "source": source,
+            "trajectories": items,
+            "counts": {
+                "live": sum(1 for t in items if t.get("source") == "live"),
+                "archive": sum(1 for t in items if t.get("source") == "archive"),
+                "total": len(items),
+            },
+        }
+
+    def anomalies_snapshot(self, cluster: str | None = None) -> dict:
+        return self.anomalies.snapshot(cluster)
 
     def snapshot(self, cluster: str | None = None, now: float | None = None) -> dict:
         now = now or time.time()
@@ -223,6 +267,9 @@ class RadarState:
             )
         live = self.live.snapshot(cluster)
         out.extend(live)
+        camera_names = {cid: cam["name"] for cid, cam in self.cameras.items()}
+        archive_trajectories = self.trajectories_for(cluster)
+        live_trajectories = link_live_tracks(live, camera_names=camera_names)
         active = [t for t in out if t["active"]]
         active_archive = [t for t in active if t["source"] == "archive"]
         persons = sum(1 for t in active if t["class_name"] == "person")
@@ -230,10 +277,12 @@ class RadarState:
         return {
             "server_time": now,
             "mode": "replay",
+            "phase": 3,
             "cluster": cluster or "all",
             "loop_s": loop,
             "tracks": out,
             "links": self.cross_links(cluster, now=now, live_tracks=live),
+            "trajectories": archive_trajectories + live_trajectories,
             "stats": {
                 "active": len(active),
                 "archive_active": len(active_archive),
@@ -241,7 +290,9 @@ class RadarState:
                 "vehicles": vehicles,
                 "total": len(out),
                 "entities": len({t["entity_id"] for t in out}),
-                "cross_camera_entities": len(self.entities),
+                "cross_camera_entities": len(self.trajectories),
+                "trajectories": len(archive_trajectories) + len(live_trajectories),
+                "live_trajectories": len(live_trajectories),
                 "live": len(live),
             },
             "cameras": [
@@ -268,6 +319,16 @@ class RadarState:
             "fov_deg": cam["fov_deg"],
             "fov_polygon": cam["camera_fov_polygon"],
             "source_kind": cam["source"]["kind"],
+            "feed_verified_live": bool(cam["source"].get("verified_live")),
+            "provenance": (
+                "live overlay frame"
+                if live
+                else (
+                    "verified live feed, archive sample in this build"
+                    if cam["source"].get("verified_live")
+                    else "archive only"
+                )
+            ),
             "tier": cam.get("tier"),
             "resolution": cam.get("resolution"),
             "fps": cam.get("fps"),
@@ -681,6 +742,8 @@ class RadarState:
                         "source": "live",
                         "bbox": track.get("bbox"),
                         "duration": track.get("duration"),
+                        "match_reasons": [track["class_name"]],
+                        "appearance": "live class",
                     }
                 )
 
@@ -709,13 +772,21 @@ class RadarState:
                     error = str(exc)[:300]
 
         full = filter_results(results, mode=mode, window=window, sort=sort, now=now, k=1000)
+        spec = parse_nl_query(query)
+        top = full[:k]
         payload = {
             "query": query,
             "cluster": cluster or "all",
             "mode": mode,
             "window": window,
             "sort": sort,
-            "results": full[:k],
+            "parsed": {
+                "colors": spec.colors,
+                "classes": spec.classes,
+                "accessories": spec.accessories,
+            },
+            "results": top,
+            "highlights": search_highlights(top),
             "counts": source_counts(full),
             "took_ms": round((time.time() - started) * 1000, 1),
         }
@@ -729,13 +800,15 @@ class RadarState:
         return {
             "ok": True,
             "mode": "replay",
-            "phase": 2,
+            "phase": 3,
             "tracks": len(self.tracks),
             "entities": len(self.entities),
+            "trajectories": len(self.trajectories),
             "cameras": len(self.cameras),
             "clusters": len(self.cluster_meta),
             "search_index": SEARCH_INDEX_PATH.exists(),
             "live": self.live.health(),
+            "anomalies": self.anomalies.snapshot(None)["enabled"],
             "replay_loaded_at": self.loaded_at,
             "uptime_s": round(time.time() - self.loaded_at, 1),
         }

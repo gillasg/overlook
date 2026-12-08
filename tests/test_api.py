@@ -20,20 +20,26 @@ def test_health(client):
     assert data["ok"] is True
     assert data["mode"] == "replay"
     assert data["tracks"] > 0
-    assert data["cameras"] == 30
-    assert data["clusters"] == 3
+    assert data["cameras"] == 46
+    assert data["clusters"] == 5
+    assert data["trajectories"] >= 1
 
 
 def test_clusters_and_cameras(client):
     data = client.get("/api/clusters").json()
     ids = {c["id"] for c in data["clusters"]}
-    assert ids == {"shinjuku", "times_square", "shibuya"}
+    assert ids == {"shinjuku", "times_square", "shibuya", "caltrans_d12_santa_ana", "caltrans_d11_san_diego"}
     assert data["default"] == "shinjuku"
 
     cams = client.get("/api/cameras?cluster=times_square").json()
     assert cams["count"] == 18
     assert sum(1 for c in cams["cameras"] if c["source_kind"] == "nyc_dot_jpeg") == 14
     assert all("fov_polygon" in c and len(c["fov_polygon"]) > 4 for c in cams["cameras"])
+
+    cal = client.get("/api/cameras?cluster=caltrans_d12_santa_ana").json()
+    assert cal["count"] == 7
+    assert all(c["source_kind"] == "caltrans_hls" for c in cal["cameras"])
+    assert all(c["feed_verified_live"] for c in cal["cameras"])
 
 
 def test_tracks_snapshot_and_detail(client):

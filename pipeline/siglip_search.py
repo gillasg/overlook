@@ -76,10 +76,16 @@ class SearchItem:
     lon: float
     crop: str
     embedding: list[float] = field(repr=False, default_factory=list)
+    attrs: dict = field(default_factory=dict)
 
 
 class SearchIndex:
-    """Cosine index over SigLIP crop embeddings; serialises to one small JSON file."""
+    """Cosine index over SigLIP crop embeddings; serialises to one small JSON file.
+
+    When stored embeddings are absent (or SigLIP cannot load), the index falls back to
+    the measured colour/class attributes in ``pipeline.text_search``. The backend name is
+    part of the payload so the UI can label a result honestly.
+    """
 
     def __init__(self, items: list[SearchItem] | None = None, model_name: str | None = None):
         self.items = items or []
@@ -98,42 +104,66 @@ class SearchIndex:
         self._matrix = None
 
     def _rebuild(self) -> None:
-        if self.items:
-            self._matrix = np.asarray([it.embedding for it in self.items], dtype="float32")
+        if self.items and any(it.embedding for it in self.items):
+            width = max(len(it.embedding) for it in self.items)
+            rows = [
+                it.embedding + [0.0] * (width - len(it.embedding)) if it.embedding else [0.0] * width
+                for it in self.items
+            ]
+            self._matrix = np.asarray(rows, dtype="float32")
             norms = np.linalg.norm(self._matrix, axis=1, keepdims=True)
             self._matrix = self._matrix / np.maximum(norms, 1e-8)
         else:
-            self._matrix = np.zeros((0, 1), dtype="float32")
+            self._matrix = None
 
     def search(self, query: str, k: int = 10, cluster: str | None = None) -> list[dict]:
         if not self.items:
             return []
-        if self._matrix is None:
-            self._rebuild()
-        q = self.embedder.embed_text(query)
-        scores = self._matrix @ q  # type: ignore[operator]
-        order = np.argsort(-scores)
+        rows = [
+            {
+                "track_id": it.track_id,
+                "entity_id": it.entity_id,
+                "camera_id": it.camera_id,
+                "cluster": it.cluster,
+                "class_name": it.class_name,
+                "t": it.t,
+                "lat": it.lat,
+                "lon": it.lon,
+                "crop": it.crop,
+                "embedding": it.embedding,
+                "attrs": it.attrs,
+                "confidence": 0.0,
+                "timestamp": it.t,
+            }
+            for it in self.items
+        ]
+        text_embedder = None
+        if any(it.embedding for it in self.items):
+            try:
+                text_embedder = self.embedder
+            except Exception:  # noqa: BLE001
+                text_embedder = None
+        from .text_search import rank_items
+
+        ranked = rank_items(query, rows, text_embedder=text_embedder, k=k, cluster=cluster)
         out = []
-        for idx in order:
-            item = self.items[int(idx)]
-            if cluster and item.cluster != cluster:
-                continue
+        for row in ranked:
             out.append(
                 {
-                    "track_id": item.track_id,
-                    "entity_id": item.entity_id,
-                    "camera_id": item.camera_id,
-                    "cluster": item.cluster,
-                    "class_name": item.class_name,
-                    "t": item.t,
-                    "lat": item.lat,
-                    "lon": item.lon,
-                    "crop": item.crop,
-                    "score": round(float(scores[int(idx)]), 4),
+                    "track_id": row["track_id"],
+                    "entity_id": row["entity_id"],
+                    "camera_id": row["camera_id"],
+                    "cluster": row["cluster"],
+                    "class_name": row["class_name"],
+                    "t": row["t"],
+                    "lat": row["lat"],
+                    "lon": row["lon"],
+                    "crop": row["crop"],
+                    "score": row["score"],
+                    "match_reasons": row.get("match_reasons", []),
+                    "appearance": row.get("appearance", "attributes"),
                 }
             )
-            if len(out) >= k:
-                break
         return out
 
     def save(self, path: Path | str) -> None:
@@ -151,6 +181,7 @@ class SearchIndex:
                     "lon": round(it.lon, 7),
                     "crop": it.crop,
                     "embedding": [round(float(v), 5) for v in it.embedding],
+                    "attrs": it.attrs,
                 }
                 for it in self.items
             ],
@@ -172,6 +203,7 @@ class SearchIndex:
                 lon=d["lon"],
                 crop=d["crop"],
                 embedding=d["embedding"],
+                attrs=d.get("attrs") or {},
             )
             for d in data.get("items", [])
         ]

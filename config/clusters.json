@@ -1,7 +1,8 @@
 {
-  "version": "1.0",
-  "generated_at": "2026-12-06T21:00:00Z",
-  "audit_source": "../docs/cctv-live-feeds-audit.md",
+  "version": "1.1",
+  "generated_at": "2026-12-08T15:00:00Z",
+  "audit_source": "../docs/feed-registry.md",
+  "legacy_audit_source": "../docs/cctv-live-feeds-audit.md",
   "coordinate_reference": "WGS84; FOV polygons and homographies are approximate until landmark-calibrated.",
   "schema": {
     "coordinates": "WGS84 longitude/latitude in decimal degrees",
@@ -1028,7 +1029,7 @@
         "spatial_radar",
         "identity_hd"
       ],
-      "description": "14 NYC DOT 1 fps radar cams in a 300 m, 4-block grid plus 5 HD YouTube identity anchors.",
+      "description": "14 NYC DOT 1 fps radar cams in a 300 m, 4-block grid plus 4 HD YouTube identity anchors.",
       "cameras": [
         {
           "id": "ts-youtube-north",
@@ -3751,6 +3752,2204 @@
             "method": "4-point ground plane from pose"
           },
           "tier": "identity_hd"
+        }
+      ]
+    },
+    "caltrans_d12_santa_ana": {
+      "id": "caltrans_d12_santa_ana",
+      "name": "Orange County / Santa Ana Freeways",
+      "city": "Santa Ana",
+      "country": "US",
+      "center": {
+        "lat": 33.7909,
+        "lon": -117.8904
+      },
+      "corridor_m": 1900,
+      "camera_count": 7,
+      "hd_camera_count": 7,
+      "tiers": [
+        "vehicle_hd"
+      ],
+      "description": "Seven live Caltrans D12 HLS cameras around the I-5 / SR-57 / SR-22 interchange arc. Vehicle tracking only; no pedestrians.",
+      "cameras": [
+        {
+          "id": "ca-423",
+          "name": "I-5 NB just south of SR-57/SR-22",
+          "operator": "Caltrans District D12",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d12",
+            "index": "423",
+            "stream_url": "https://wzmedia.dot.ca.gov/D12/NB5SO57&22.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d12/cctv/image/i5904nbi5jsosr57sr22/i5904nbi5jsosr57sr22.jpg",
+            "resolution": "1280x720",
+            "fps": 30.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0
+            }
+          },
+          "lat": 33.79172,
+          "lon": -117.889751,
+          "heading_deg": 0,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 720
+          },
+          "camera_fov_polygon": [
+            [
+              -117.889751,
+              33.79172
+            ],
+            [
+              -117.8900008,
+              33.7921189
+            ],
+            [
+              -117.8899483,
+              33.7921387
+            ],
+            [
+              -117.8898936,
+              33.7921538
+            ],
+            [
+              -117.8898372,
+              33.7921639
+            ],
+            [
+              -117.8897798,
+              33.792169
+            ],
+            [
+              -117.8897222,
+              33.792169
+            ],
+            [
+              -117.8896648,
+              33.7921639
+            ],
+            [
+              -117.8896084,
+              33.7921538
+            ],
+            [
+              -117.8895537,
+              33.7921387
+            ],
+            [
+              -117.8895012,
+              33.7921189
+            ],
+            [
+              -117.889751,
+              33.79172
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                648.0
+              ],
+              [
+                1216.0,
+                648.0
+              ],
+              [
+                1216.0,
+                579.78
+              ],
+              [
+                64.0,
+                579.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -117.88990146299227,
+                33.79197198557516
+              ],
+              [
+                -117.88960053700777,
+                33.79197198557516
+              ],
+              [
+                -117.88957702513943,
+                33.792014335069496
+              ],
+              [
+                -117.88992497486055,
+                33.792014335069496
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "I-5",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "ca-110",
+          "name": "I-5 Orangewood Avenue",
+          "operator": "Caltrans District D12",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d12",
+            "index": "110",
+            "stream_url": "https://wzmedia.dot.ca.gov/D12/SB5Orangewood.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d12/cctv/image/i5110orangewoodavenue/i5110orangewoodavenue.jpg",
+            "resolution": "1280x720",
+            "fps": 30.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0
+            }
+          },
+          "lat": 33.79587,
+          "lon": -117.89512,
+          "heading_deg": 180,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 720
+          },
+          "camera_fov_polygon": [
+            [
+              -117.89512,
+              33.79587
+            ],
+            [
+              -117.8948702,
+              33.7954711
+            ],
+            [
+              -117.8949227,
+              33.7954513
+            ],
+            [
+              -117.8949774,
+              33.7954362
+            ],
+            [
+              -117.8950338,
+              33.7954261
+            ],
+            [
+              -117.8950912,
+              33.795421
+            ],
+            [
+              -117.8951488,
+              33.795421
+            ],
+            [
+              -117.8952062,
+              33.7954261
+            ],
+            [
+              -117.8952626,
+              33.7954362
+            ],
+            [
+              -117.8953173,
+              33.7954513
+            ],
+            [
+              -117.8953698,
+              33.7954711
+            ],
+            [
+              -117.89512,
+              33.79587
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                648.0
+              ],
+              [
+                1216.0,
+                648.0
+              ],
+              [
+                1216.0,
+                579.78
+              ],
+              [
+                64.0,
+                579.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -117.89496953059938,
+                33.795618014242194
+              ],
+              [
+                -117.8952704694006,
+                33.795618014242194
+              ],
+              [
+                -117.89529398209822,
+                33.795575664686325
+              ],
+              [
+                -117.89494601790182,
+                33.795575664686325
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "I-5",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "ca-441",
+          "name": "SR-57 Chapman",
+          "operator": "Caltrans District D12",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d12",
+            "index": "441",
+            "stream_url": "https://wzmedia.dot.ca.gov/D12/NB57ChapmanOrange.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d12/cctv/image/sr57546chapman/sr57546chapman.jpg",
+            "resolution": "1280x720",
+            "fps": 25.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 720,
+              "fps": 25.0
+            }
+          },
+          "lat": 33.787866,
+          "lon": -117.879851,
+          "heading_deg": 0,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 720
+          },
+          "camera_fov_polygon": [
+            [
+              -117.879851,
+              33.787866
+            ],
+            [
+              -117.8801008,
+              33.7882649
+            ],
+            [
+              -117.8800483,
+              33.7882847
+            ],
+            [
+              -117.8799936,
+              33.7882998
+            ],
+            [
+              -117.8799372,
+              33.7883099
+            ],
+            [
+              -117.8798798,
+              33.788315
+            ],
+            [
+              -117.8798222,
+              33.788315
+            ],
+            [
+              -117.8797648,
+              33.7883099
+            ],
+            [
+              -117.8797084,
+              33.7882998
+            ],
+            [
+              -117.8796537,
+              33.7882847
+            ],
+            [
+              -117.8796012,
+              33.7882649
+            ],
+            [
+              -117.879851,
+              33.787866
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                648.0
+              ],
+              [
+                1216.0,
+                648.0
+              ],
+              [
+                1216.0,
+                579.78
+              ],
+              [
+                64.0,
+                579.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -117.88000145621959,
+                33.78811798557518
+              ],
+              [
+                -117.87970054378042,
+                33.78811798557518
+              ],
+              [
+                -117.87967703297039,
+                33.78816033506951
+              ],
+              [
+                -117.88002496702956,
+                33.78816033506951
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-57",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "ca-174",
+          "name": "SR-57 Orangewood Avenue Onramp",
+          "operator": "Caltrans District D12",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d12",
+            "index": "174",
+            "stream_url": "https://wzmedia.dot.ca.gov/D12/NB57Orangewood.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d12/cctv/image/sr57174orangewoodavenueonramp/sr57174orangewoodavenueonramp.jpg",
+            "resolution": "1280x720",
+            "fps": 30.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0
+            }
+          },
+          "lat": 33.795003,
+          "lon": -117.877786,
+          "heading_deg": 0,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 720
+          },
+          "camera_fov_polygon": [
+            [
+              -117.877786,
+              33.795003
+            ],
+            [
+              -117.8780358,
+              33.7954019
+            ],
+            [
+              -117.8779833,
+              33.7954217
+            ],
+            [
+              -117.8779286,
+              33.7954368
+            ],
+            [
+              -117.8778722,
+              33.7954469
+            ],
+            [
+              -117.8778148,
+              33.795452
+            ],
+            [
+              -117.8777572,
+              33.795452
+            ],
+            [
+              -117.8776998,
+              33.7954469
+            ],
+            [
+              -117.8776434,
+              33.7954368
+            ],
+            [
+              -117.8775887,
+              33.7954217
+            ],
+            [
+              -117.8775362,
+              33.7954019
+            ],
+            [
+              -117.877786,
+              33.795003
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                648.0
+              ],
+              [
+                1216.0,
+                648.0
+              ],
+              [
+                1216.0,
+                579.78
+              ],
+              [
+                64.0,
+                579.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -117.87793646876247,
+                33.79525498557515
+              ],
+              [
+                -117.8776355312375,
+                33.79525498557515
+              ],
+              [
+                -117.87761201846752,
+                33.795297335069485
+              ],
+              [
+                -117.87795998153251,
+                33.795297335069485
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-57",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "ca-33",
+          "name": "SR-22 City Drive",
+          "operator": "Caltrans District D12",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d12",
+            "index": "33",
+            "stream_url": "https://wzmedia.dot.ca.gov/D12/WB22CITYDR.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d12/cctv/image/sr2233citydrive/sr2233citydrive.jpg",
+            "resolution": "768x432",
+            "fps": 25.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 768,
+              "height": 432,
+              "fps": 25.0
+            }
+          },
+          "lat": 33.779268,
+          "lon": -117.890292,
+          "heading_deg": 270,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 768,
+            "image_h": 432
+          },
+          "camera_fov_polygon": [
+            [
+              -117.890292,
+              33.779268
+            ],
+            [
+              -117.8907719,
+              33.7790604
+            ],
+            [
+              -117.8907957,
+              33.779104
+            ],
+            [
+              -117.8908139,
+              33.7791495
+            ],
+            [
+              -117.8908261,
+              33.7791964
+            ],
+            [
+              -117.8908322,
+              33.779244
+            ],
+            [
+              -117.8908322,
+              33.779292
+            ],
+            [
+              -117.8908261,
+              33.7793396
+            ],
+            [
+              -117.8908139,
+              33.7793865
+            ],
+            [
+              -117.8907957,
+              33.779432
+            ],
+            [
+              -117.8907719,
+              33.7794756
+            ],
+            [
+              -117.890292,
+              33.779268
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                38.4,
+                388.8
+              ],
+              [
+                729.6,
+                388.8
+              ],
+              [
+                729.6,
+                349.07
+              ],
+              [
+                38.4,
+                349.07
+              ]
+            ],
+            "gps_pts": [
+              [
+                -117.89059516365751,
+                33.779142955492915
+              ],
+              [
+                -117.89059516454267,
+                33.77939304376578
+              ],
+              [
+                -117.8906443961393,
+                33.77941192404086
+              ],
+              [
+                -117.89064439495502,
+                33.77912407495752
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-22",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "ca-3",
+          "name": "SR-57 at SR-22",
+          "operator": "Caltrans District D12",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d12",
+            "index": "3",
+            "stream_url": "https://wzmedia.dot.ca.gov/D12/NB57NO_RTE22.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d12/cctv/image/sr5712sr22/sr5712sr22.jpg",
+            "resolution": "1280x720",
+            "fps": 30.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 720,
+              "fps": 30.0
+            }
+          },
+          "lat": 33.783174,
+          "lon": -117.879614,
+          "heading_deg": 270,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 720
+          },
+          "camera_fov_polygon": [
+            [
+              -117.879614,
+              33.783174
+            ],
+            [
+              -117.8800939,
+              33.7829664
+            ],
+            [
+              -117.8801177,
+              33.78301
+            ],
+            [
+              -117.8801359,
+              33.7830555
+            ],
+            [
+              -117.8801481,
+              33.7831024
+            ],
+            [
+              -117.8801542,
+              33.78315
+            ],
+            [
+              -117.8801542,
+              33.783198
+            ],
+            [
+              -117.8801481,
+              33.7832456
+            ],
+            [
+              -117.8801359,
+              33.7832925
+            ],
+            [
+              -117.8801178,
+              33.783338
+            ],
+            [
+              -117.8800939,
+              33.7833816
+            ],
+            [
+              -117.879614,
+              33.783174
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                648.0
+              ],
+              [
+                1216.0,
+                648.0
+              ],
+              [
+                1216.0,
+                579.78
+              ],
+              [
+                64.0,
+                579.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -117.87991717748355,
+                33.783048955492866
+              ],
+              [
+                -117.87991717836888,
+                33.78329904376572
+              ],
+              [
+                -117.87996813158571,
+                33.78331858338902
+              ],
+              [
+                -117.87996813039001,
+                33.78302941559942
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-57",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "ca-393",
+          "name": "I-5 Katella & Anaheim Way",
+          "operator": "Caltrans District D12",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d12",
+            "index": "393",
+            "stream_url": "https://wzmedia.dot.ca.gov/D12/NB5KatellaAve.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d12/cctv/image/i5530katellaanaheimway/i5530katellaanaheimway.jpg",
+            "resolution": "1280x720",
+            "fps": 25.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 720,
+              "fps": 25.0
+            }
+          },
+          "lat": 33.803386,
+          "lon": -117.900804,
+          "heading_deg": 0,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 720
+          },
+          "camera_fov_polygon": [
+            [
+              -117.900804,
+              33.803386
+            ],
+            [
+              -117.9010539,
+              33.8037849
+            ],
+            [
+              -117.9010014,
+              33.8038047
+            ],
+            [
+              -117.9009466,
+              33.8038198
+            ],
+            [
+              -117.9008902,
+              33.8038299
+            ],
+            [
+              -117.9008328,
+              33.803835
+            ],
+            [
+              -117.9007752,
+              33.803835
+            ],
+            [
+              -117.9007178,
+              33.8038299
+            ],
+            [
+              -117.9006614,
+              33.8038198
+            ],
+            [
+              -117.9006066,
+              33.8038047
+            ],
+            [
+              -117.9005541,
+              33.8037849
+            ],
+            [
+              -117.900804,
+              33.803386
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                648.0
+              ],
+              [
+                1216.0,
+                648.0
+              ],
+              [
+                1216.0,
+                579.78
+              ],
+              [
+                64.0,
+                579.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -117.90095448350081,
+                33.80363798557513
+              ],
+              [
+                -117.90065351649918,
+                33.80363798557513
+              ],
+              [
+                -117.90063000142607,
+                33.803680335069444
+              ],
+              [
+                -117.90097799857392,
+                33.803680335069444
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "I-5",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        }
+      ]
+    },
+    "caltrans_d11_san_diego": {
+      "id": "caltrans_d11_san_diego",
+      "name": "San Diego / Otay Mesa Freeways",
+      "city": "San Diego",
+      "country": "US",
+      "center": {
+        "lat": 32.5609,
+        "lon": -116.9444
+      },
+      "corridor_m": 1750,
+      "camera_count": 9,
+      "hd_camera_count": 9,
+      "tiers": [
+        "vehicle_hd"
+      ],
+      "description": "Nine live Caltrans D11 HLS cameras around the I-905 / SR-125 / SR-11 corridor near Otay Mesa. Vehicle tracking only; no pedestrians.",
+      "cameras": [
+        {
+          "id": "sd-159",
+          "name": "I-905 Sanyo Avenue 1",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "159",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C159_EB_11_at_Sanyo_Ave_1.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c159i905sanyoavenue1/c159i905sanyoavenue1.jpg",
+            "resolution": "1280x1024",
+            "fps": 30.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 1024,
+              "fps": 30.0
+            }
+          },
+          "lat": 32.56381,
+          "lon": -116.94141,
+          "heading_deg": 90,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 1024
+          },
+          "camera_fov_polygon": [
+            [
+              -116.94141,
+              32.56381
+            ],
+            [
+              -116.9409367,
+              32.5640176
+            ],
+            [
+              -116.9409132,
+              32.563974
+            ],
+            [
+              -116.9408953,
+              32.5639285
+            ],
+            [
+              -116.9408833,
+              32.5638816
+            ],
+            [
+              -116.9408772,
+              32.563834
+            ],
+            [
+              -116.9408772,
+              32.563786
+            ],
+            [
+              -116.9408833,
+              32.5637384
+            ],
+            [
+              -116.9408953,
+              32.5636915
+            ],
+            [
+              -116.9409132,
+              32.563646
+            ],
+            [
+              -116.9409367,
+              32.5636024
+            ],
+            [
+              -116.94141,
+              32.56381
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                921.6
+              ],
+              [
+                1216.0,
+                921.6
+              ],
+              [
+                1216.0,
+                731.78
+              ],
+              [
+                64.0,
+                731.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.94117343694376,
+                32.563910768982154
+              ],
+              [
+                -116.94117343747519,
+                32.56370923057478
+              ],
+              [
+                -116.94106076254843,
+                32.56366541562238
+              ],
+              [
+                -116.94106076142276,
+                32.56395458341198
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-905",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "sd-160",
+          "name": "I-905 Sanyo Avenue 2",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "160",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C160_EB_11_at_Sanyo_Ave_2.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c160i905sanyoavenue2/c160i905sanyoavenue2.jpg",
+            "resolution": "1280x1024",
+            "fps": 30.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 1024,
+              "fps": 30.0
+            }
+          },
+          "lat": 32.563808,
+          "lon": -116.941412,
+          "heading_deg": 90,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 1024
+          },
+          "camera_fov_polygon": [
+            [
+              -116.941412,
+              32.563808
+            ],
+            [
+              -116.9409387,
+              32.5640156
+            ],
+            [
+              -116.9409152,
+              32.563972
+            ],
+            [
+              -116.9408973,
+              32.5639265
+            ],
+            [
+              -116.9408853,
+              32.5638796
+            ],
+            [
+              -116.9408792,
+              32.563832
+            ],
+            [
+              -116.9408792,
+              32.563784
+            ],
+            [
+              -116.9408853,
+              32.5637364
+            ],
+            [
+              -116.9408973,
+              32.5636895
+            ],
+            [
+              -116.9409152,
+              32.563644
+            ],
+            [
+              -116.9409387,
+              32.5636004
+            ],
+            [
+              -116.941412,
+              32.563808
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                921.6
+              ],
+              [
+                1216.0,
+                921.6
+              ],
+              [
+                1216.0,
+                731.78
+              ],
+              [
+                64.0,
+                731.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.94117543694904,
+                32.56390876898216
+              ],
+              [
+                -116.94117543748047,
+                32.56370723057478
+              ],
+              [
+                -116.94106276255621,
+                32.563663415622386
+              ],
+              [
+                -116.94106276143054,
+                32.56395258341198
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-905",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "sd-552",
+          "name": "SR-125 southbound at SR-11",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "552",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C295_SB_125_JEO_11_B.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c295sb125jeo11/c295sb125jeo11.jpg",
+            "resolution": "640x480",
+            "fps": 20.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 640,
+              "height": 480,
+              "fps": 20.0
+            }
+          },
+          "lat": 32.565022,
+          "lon": -116.948711,
+          "heading_deg": 180,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 640,
+            "image_h": 480
+          },
+          "camera_fov_polygon": [
+            [
+              -116.948711,
+              32.565022
+            ],
+            [
+              -116.9484646,
+              32.5646231
+            ],
+            [
+              -116.9485164,
+              32.5646033
+            ],
+            [
+              -116.9485704,
+              32.5645882
+            ],
+            [
+              -116.948626,
+              32.5645781
+            ],
+            [
+              -116.9486826,
+              32.564573
+            ],
+            [
+              -116.9487394,
+              32.564573
+            ],
+            [
+              -116.948796,
+              32.5645781
+            ],
+            [
+              -116.9488516,
+              32.5645882
+            ],
+            [
+              -116.9489056,
+              32.5646033
+            ],
+            [
+              -116.9489574,
+              32.5646231
+            ],
+            [
+              -116.948711,
+              32.565022
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                32.0,
+                432.0
+              ],
+              [
+                608.0,
+                432.0
+              ],
+              [
+                608.0,
+                351.39
+              ],
+              [
+                32.0,
+                351.39
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.94858633791762,
+                32.56481332020732
+              ],
+              [
+                -116.94883566208239,
+                32.56481332020732
+              ],
+              [
+                -116.94888138426586,
+                32.564729803391906
+              ],
+              [
+                -116.94854061573415,
+                32.564729803391906
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-125",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "sd-100",
+          "name": "I-905 Siempre Viva (bottom)",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "100",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C100_WB_905_at_Siempre_Viva_bot.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c100i905siemprevivat/c100i905siemprevivat.jpg",
+            "resolution": "640x480",
+            "fps": 20.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 640,
+              "height": 480,
+              "fps": 20.0
+            }
+          },
+          "lat": 32.55579,
+          "lon": -116.93958,
+          "heading_deg": 270,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 640,
+            "image_h": 480
+          },
+          "camera_fov_polygon": [
+            [
+              -116.93958,
+              32.55579
+            ],
+            [
+              -116.9400532,
+              32.5555824
+            ],
+            [
+              -116.9400767,
+              32.555626
+            ],
+            [
+              -116.9400946,
+              32.5556715
+            ],
+            [
+              -116.9401067,
+              32.5557184
+            ],
+            [
+              -116.9401127,
+              32.555766
+            ],
+            [
+              -116.9401127,
+              32.555814
+            ],
+            [
+              -116.9401067,
+              32.5558616
+            ],
+            [
+              -116.9400946,
+              32.5559085
+            ],
+            [
+              -116.9400767,
+              32.555954
+            ],
+            [
+              -116.9400532,
+              32.5559976
+            ],
+            [
+              -116.93958,
+              32.55579
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                32.0,
+                432.0
+              ],
+              [
+                608.0,
+                432.0
+              ],
+              [
+                608.0,
+                351.39
+              ],
+              [
+                32.0,
+                351.39
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.93982758268169,
+                32.55568493665993
+              ],
+              [
+                -116.93982758326138,
+                32.55589506285483
+              ],
+              [
+                -116.93992666994922,
+                32.555933596639456
+              ],
+              [
+                -116.9399266688398,
+                32.55564640240919
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-905",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "sd-250",
+          "name": "I-905 Siempre Viva (B)",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "250",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C250_WB_905_at_Siempre_Viva_bot.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c250i905semprevivab/c250i905semprevivab.jpg",
+            "resolution": "640x480",
+            "fps": 20.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 640,
+              "height": 480,
+              "fps": 20.0
+            }
+          },
+          "lat": 32.55579,
+          "lon": -116.93958,
+          "heading_deg": 270,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 640,
+            "image_h": 480
+          },
+          "camera_fov_polygon": [
+            [
+              -116.93958,
+              32.55579
+            ],
+            [
+              -116.9400532,
+              32.5555824
+            ],
+            [
+              -116.9400767,
+              32.555626
+            ],
+            [
+              -116.9400946,
+              32.5556715
+            ],
+            [
+              -116.9401067,
+              32.5557184
+            ],
+            [
+              -116.9401127,
+              32.555766
+            ],
+            [
+              -116.9401127,
+              32.555814
+            ],
+            [
+              -116.9401067,
+              32.5558616
+            ],
+            [
+              -116.9400946,
+              32.5559085
+            ],
+            [
+              -116.9400767,
+              32.555954
+            ],
+            [
+              -116.9400532,
+              32.5559976
+            ],
+            [
+              -116.93958,
+              32.55579
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                32.0,
+                432.0
+              ],
+              [
+                608.0,
+                432.0
+              ],
+              [
+                608.0,
+                351.39
+              ],
+              [
+                32.0,
+                351.39
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.93982758268169,
+                32.55568493665993
+              ],
+              [
+                -116.93982758326138,
+                32.55589506285483
+              ],
+              [
+                -116.93992666994922,
+                32.555933596639456
+              ],
+              [
+                -116.9399266688398,
+                32.55564640240919
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-905",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "sd-550",
+          "name": "SR-125 northbound at Otay Mesa Rd.",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "550",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C293_SB_125_JEO_Otay_Mesa_Rd.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c293nb125atotaymesard/c293nb125atotaymesard.jpg",
+            "resolution": "640x480",
+            "fps": 20.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 640,
+              "height": 480,
+              "fps": 20.0
+            }
+          },
+          "lat": 32.56786,
+          "lon": -116.947778,
+          "heading_deg": 0,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 640,
+            "image_h": 480
+          },
+          "camera_fov_polygon": [
+            [
+              -116.947778,
+              32.56786
+            ],
+            [
+              -116.9480244,
+              32.5682589
+            ],
+            [
+              -116.9479726,
+              32.5682787
+            ],
+            [
+              -116.9479186,
+              32.5682938
+            ],
+            [
+              -116.947863,
+              32.5683039
+            ],
+            [
+              -116.9478064,
+              32.568309
+            ],
+            [
+              -116.9477496,
+              32.568309
+            ],
+            [
+              -116.947693,
+              32.5683039
+            ],
+            [
+              -116.9476374,
+              32.5682938
+            ],
+            [
+              -116.9475834,
+              32.5682787
+            ],
+            [
+              -116.9475316,
+              32.5682589
+            ],
+            [
+              -116.947778,
+              32.56786
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                32.0,
+                432.0
+              ],
+              [
+                608.0,
+                432.0
+              ],
+              [
+                608.0,
+                351.39
+              ],
+              [
+                32.0,
+                351.39
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.9479026666063,
+                32.56806867966964
+              ],
+              [
+                -116.9476533333937,
+                32.56806867966964
+              ],
+              [
+                -116.94760760923373,
+                32.568152196378236
+              ],
+              [
+                -116.94794839076627,
+                32.568152196378236
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-125",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "sd-549",
+          "name": "SR-125 southbound at Otay Mesa Rd.",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "549",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C292_NB_125_JEO_Otay_Mesa_Rd.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c292sb125atotaymesard/c292sb125atotaymesard.jpg",
+            "resolution": "640x480",
+            "fps": 20.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 640,
+              "height": 480,
+              "fps": 20.0
+            }
+          },
+          "lat": 32.567791,
+          "lon": -116.950265,
+          "heading_deg": 180,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 640,
+            "image_h": 480
+          },
+          "camera_fov_polygon": [
+            [
+              -116.950265,
+              32.567791
+            ],
+            [
+              -116.9500186,
+              32.5673921
+            ],
+            [
+              -116.9500704,
+              32.5673723
+            ],
+            [
+              -116.9501244,
+              32.5673572
+            ],
+            [
+              -116.95018,
+              32.5673471
+            ],
+            [
+              -116.9502366,
+              32.567342
+            ],
+            [
+              -116.9502934,
+              32.567342
+            ],
+            [
+              -116.95035,
+              32.5673471
+            ],
+            [
+              -116.9504056,
+              32.5673572
+            ],
+            [
+              -116.9504596,
+              32.5673723
+            ],
+            [
+              -116.9505114,
+              32.5673921
+            ],
+            [
+              -116.950265,
+              32.567791
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                32.0,
+                432.0
+              ],
+              [
+                608.0,
+                432.0
+              ],
+              [
+                608.0,
+                351.39
+              ],
+              [
+                32.0,
+                351.39
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.95014033406966,
+                32.567582320207315
+              ],
+              [
+                -116.95038966593035,
+                32.567582320207315
+              ],
+              [
+                -116.95043538952518,
+                32.5674988033919
+              ],
+              [
+                -116.95009461047482,
+                32.5674988033919
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-125",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "sd-167",
+          "name": "I-905 at SR-11 Enrico Fermi 1",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "167",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C167_WB_11_at_Enrico_Fermi_1.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c167wb905sr11enricofermi1/c167wb905sr11enricofermi1.jpg",
+            "resolution": "1280x1024",
+            "fps": 30.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 1024,
+              "fps": 30.0
+            }
+          },
+          "lat": 32.56464,
+          "lon": -116.92824,
+          "heading_deg": 270,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 1024
+          },
+          "camera_fov_polygon": [
+            [
+              -116.92824,
+              32.56464
+            ],
+            [
+              -116.9287133,
+              32.5644324
+            ],
+            [
+              -116.9287368,
+              32.564476
+            ],
+            [
+              -116.9287547,
+              32.5645215
+            ],
+            [
+              -116.9287667,
+              32.5645684
+            ],
+            [
+              -116.9287728,
+              32.564616
+            ],
+            [
+              -116.9287728,
+              32.564664
+            ],
+            [
+              -116.9287667,
+              32.5647116
+            ],
+            [
+              -116.9287547,
+              32.5647585
+            ],
+            [
+              -116.9287368,
+              32.564804
+            ],
+            [
+              -116.9287133,
+              32.5648476
+            ],
+            [
+              -116.92824,
+              32.56464
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                921.6
+              ],
+              [
+                1216.0,
+                921.6
+              ],
+              [
+                1216.0,
+                731.78
+              ],
+              [
+                64.0,
+                731.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.92847656471343,
+                32.564539230574766
+              ],
+              [
+                -116.92847656524486,
+                32.56474076898215
+              ],
+              [
+                -116.92858924180831,
+                32.56478458341196
+              ],
+              [
+                -116.92858924068264,
+                32.56449541562237
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-905",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
+        },
+        {
+          "id": "sd-168",
+          "name": "I-905 at SR-11 Enrico Fermi 2",
+          "operator": "Caltrans District D11",
+          "source": {
+            "kind": "caltrans_hls",
+            "district": "d11",
+            "index": "168",
+            "stream_url": "https://wzmedia.dot.ca.gov/D11/C168_WB_11_at_Enrico_Fermi_2.stream/playlist.m3u8",
+            "static_url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c168wb905sr11enricofermi2/c168wb905sr11enricofermi2.jpg",
+            "resolution": "1280x1024",
+            "fps": 30.0,
+            "fps_kind": "true_hls",
+            "segment_seconds": 5,
+            "proxy_required": false,
+            "verified_live": true,
+            "verified_at": "2026-12-08",
+            "probe": {
+              "method": "ffprobe playlist + segment",
+              "width": 1280,
+              "height": 1024,
+              "fps": 30.0
+            }
+          },
+          "lat": 32.56465,
+          "lon": -116.92822,
+          "heading_deg": 270,
+          "fov_deg": 55,
+          "pose": {
+            "height_m": 12.0,
+            "pitch_deg": -10,
+            "image_w": 1280,
+            "image_h": 1024
+          },
+          "camera_fov_polygon": [
+            [
+              -116.92822,
+              32.56465
+            ],
+            [
+              -116.9286933,
+              32.5644424
+            ],
+            [
+              -116.9287168,
+              32.564486
+            ],
+            [
+              -116.9287347,
+              32.5645315
+            ],
+            [
+              -116.9287467,
+              32.5645784
+            ],
+            [
+              -116.9287528,
+              32.564626
+            ],
+            [
+              -116.9287528,
+              32.564674
+            ],
+            [
+              -116.9287467,
+              32.5647216
+            ],
+            [
+              -116.9287347,
+              32.5647685
+            ],
+            [
+              -116.9287168,
+              32.564814
+            ],
+            [
+              -116.9286933,
+              32.5648576
+            ],
+            [
+              -116.92822,
+              32.56465
+            ]
+          ],
+          "homography": {
+            "pixel_pts": [
+              [
+                64.0,
+                921.6
+              ],
+              [
+                1216.0,
+                921.6
+              ],
+              [
+                1216.0,
+                731.78
+              ],
+              [
+                64.0,
+                731.78
+              ]
+            ],
+            "gps_pts": [
+              [
+                -116.9284565647398,
+                32.56454923057477
+              ],
+              [
+                -116.92845656527118,
+                32.56475076898215
+              ],
+              [
+                -116.92856924184719,
+                32.56479458341196
+              ],
+              [
+                -116.92856924072152,
+                32.56450541562238
+              ]
+            ],
+            "reprojection_rmse_m": 0.0,
+            "method": "pose-derived",
+            "verified": false,
+            "notes": "Flat-ground projection derived from hand-placed camera pose. Run tools/calibrate_homography.py with 4 real landmarks before claiming metre accuracy."
+          },
+          "calibration": {
+            "status": "pose-derived",
+            "verified": false,
+            "method": "4-point ground plane from pose"
+          },
+          "tier": "vehicle_hd",
+          "route": "SR-905",
+          "notes": "Caltrans freeway gantry. Vehicles, not pedestrians. Direction comes from the district's coarse compass field; the flat-ground homography is pose-derived and unverified."
         }
       ]
     }

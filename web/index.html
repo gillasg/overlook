@@ -36,16 +36,18 @@
     <button class="hud-btn" id="btn-wall" title="Open multi-camera wall (G)">
       <span class="hud-btn-dot"></span><span>CAM WALL</span><kbd>G</kbd>
     </button>
+    <button class="hud-btn" id="btn-trajectories" title="Toggle cross-camera trajectories (T)">
+      <span class="hud-btn-dot"></span><span>TRAJECTORIES</span><kbd>T</kbd>
+    </button>
+    <button class="hud-btn" id="btn-anomalies" title="Open live baseline anomalies (A)">
+      <span class="hud-btn-dot"></span><span>ANOMALIES</span><span class="alert-badge" id="anomaly-badge">0</span>
+    </button>
     <button class="hud-btn" id="btn-alerts" title="Open watchlist and alerts">
       <span class="hud-btn-dot"></span><span>ALERTS</span><span class="alert-badge" id="alert-badge">0</span>
     </button>
   </div>
 
-  <div class="cluster-switch hud" id="cluster-switch" role="tablist" aria-label="Camera cluster">
-    <button class="cluster-btn is-active" data-cluster="shinjuku" role="tab">SHINJUKU</button>
-    <button class="cluster-btn" data-cluster="times_square" role="tab">TIMES SQUARE</button>
-    <button class="cluster-btn" data-cluster="shibuya" role="tab">SHIBUYA</button>
-  </div>
+  <div class="cluster-switch hud" id="cluster-switch" role="tablist" aria-label="City and camera cluster"></div>
 
   <div class="top-stats hud">
     <div class="stat"><span id="stat-active">--</span><label>ACTIVE</label></div>
@@ -53,6 +55,7 @@
     <div class="stat"><span id="stat-persons">--</span><label>PEOPLE</label></div>
     <div class="stat"><span id="stat-vehicles">--</span><label>VEHICLES</label></div>
     <div class="stat"><span id="stat-entities">--</span><label>ENTITIES</label></div>
+    <div class="stat"><span id="stat-traj">--</span><label>TRAJ</label></div>
     <div class="stat stat-wide"><span id="stat-cams">--</span><label>CAMERAS</label></div>
   </div>
 
@@ -61,12 +64,14 @@
       <span class="panel-title">CAMERA GRID</span>
       <span class="mono muted" id="camera-count">--</span>
     </div>
+    <div class="cluster-meta mono" id="cluster-meta">--</div>
     <div class="camera-list" id="camera-list"></div>
     <div class="layers">
       <span class="panel-title small">LAYERS</span>
       <label class="toggle"><input type="checkbox" id="toggle-fov" checked /><span>FOV cones</span></label>
       <label class="toggle"><input type="checkbox" id="toggle-heat" /><span>Crowd heat</span></label>
       <label class="toggle"><input type="checkbox" id="toggle-handoff" checked /><span>Cross-camera links</span></label>
+      <label class="toggle"><input type="checkbox" id="toggle-traj" checked /><span>Trajectories</span></label>
       <label class="toggle"><input type="checkbox" id="toggle-labels" checked /><span>Camera labels</span></label>
     </div>
   </aside>
@@ -103,6 +108,24 @@
       <button class="icon-btn close" id="detail-close" aria-label="Close">×</button>
       <div class="panel-head"><span class="panel-title">TRACK TRACE</span><span class="mono muted" id="detail-class">--</span></div>
       <div id="detail-body"></div>
+    </aside>
+
+    <aside class="panel trajectory-panel is-hidden" id="trajectory-panel">
+      <div class="panel-head">
+        <span class="panel-title">CROSS-CAMERA TRAJECTORY</span>
+        <span class="source-badge is-archive" id="trajectory-badge">ARCHIVE</span>
+        <button class="icon-btn close" id="trajectory-close" aria-label="Close">×</button>
+      </div>
+      <div id="trajectory-body" class="trajectory-body"></div>
+    </aside>
+
+    <aside class="panel anomaly-panel is-hidden" id="anomaly-panel">
+      <div class="panel-head">
+        <span class="panel-title">LIVE BASELINE</span>
+        <span class="mono muted" id="anomaly-state">--</span>
+        <button class="icon-btn close" id="anomaly-close" aria-label="Close">×</button>
+      </div>
+      <div id="anomaly-body" class="anomaly-body"></div>
     </aside>
 
     <div class="panel results-panel is-hidden" id="results-panel">
@@ -145,6 +168,8 @@
       <button data-q="yellow cab">yellow cab</button>
       <button data-q="person in a black coat">person in a black coat</button>
       <button data-q="white delivery truck">white delivery truck</button>
+      <button data-q="person with backpack">person with backpack</button>
+      <button data-q="white van">white van</button>
     </div>
   </div>
 

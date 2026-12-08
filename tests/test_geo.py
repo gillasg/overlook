@@ -31,6 +31,8 @@ def test_cluster_counts_match_audit():
     dot = [cam for cam in c["times_square"]["cameras"] if cam["source"]["kind"] == "nyc_dot_jpeg"]
     assert len(dot) == 14
     assert c["shibuya"]["camera_count"] == 4
+    assert c["caltrans_d12_santa_ana"]["camera_count"] == 7
+    assert c["caltrans_d11_san_diego"]["camera_count"] == 9
 
 
 def test_every_homography_is_exact_and_inside_frame():
@@ -41,7 +43,8 @@ def test_every_homography_is_exact_and_inside_frame():
             assert 0 <= x <= cam["pose"]["image_w"]
             assert 0 <= y <= cam["pose"]["image_h"]
         lat, lon = H.project_latlng(cam["pose"]["image_w"] / 2, cam["pose"]["image_h"] * 0.9)
-        assert haversine_m(cam["lat"], cam["lon"], lat, lon) < 260
+        limit = 450 if cam.get("tier") == "vehicle_hd" else 260
+        assert haversine_m(cam["lat"], cam["lon"], lat, lon) < limit
 
 
 def test_fov_rings_are_closed():
@@ -90,7 +93,13 @@ def test_cluster_geometry_is_tight():
 
 
 def test_source_ids_are_unique():
-    ids = [c["source"].get("video_id") or c["source"].get("uuid") for c in all_cameras()]
+    ids = [
+        c["source"].get("video_id")
+        or c["source"].get("uuid")
+        or c["source"].get("stream_url")
+        or c["id"]
+        for c in all_cameras()
+    ]
     assert len(ids) == len(set(ids))
 
 

@@ -31,6 +31,10 @@ export const api = {
   stats: () => getJSON("/api/stats"),
   crowd: (cluster) => getJSON(`/api/crowd?cluster=${encodeURIComponent(cluster || "all")}`),
   links: (cluster) => getJSON(`/api/links?cluster=${encodeURIComponent(cluster || "all")}`),
+  trajectories: (cluster, source = "all") =>
+    getJSON(`/api/trajectories?cluster=${encodeURIComponent(cluster || "all")}&source=${encodeURIComponent(source)}`),
+  anomalies: (cluster) => getJSON(`/api/anomalies?cluster=${encodeURIComponent(cluster || "all")}`),
+  triage: (payload) => requestJSON("/api/triage", { method: "POST", body: JSON.stringify(payload) }),
   cameraTelemetry: (id) => getJSON(`/api/cameras/${encodeURIComponent(id)}/telemetry`),
   frameUrl: (id, index = null) => {
     const suffix = index == null ? "" : `?index=${index}`;

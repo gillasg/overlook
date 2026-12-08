@@ -13,10 +13,12 @@ import numpy as np
 
 from ingest.sources import ROOT, SAMPLES_DIR, TRACKS_PATH, camera_by_id, iter_cameras, load_config
 
+from .appearance import build_embedder
 from .detector import YoloByteTracker
 from .geo import camera_from_config, haversine_m
-from .osnet_ain import OSNetEmbedder
+from .reid_graph import build_trajectories
 from .siglip_search import SearchIndex, SearchItem, SiglipEmbedder
+from .text_search import describe_attributes
 
 CROPS_DIR = ROOT / "data" / "crops"
 SEARCH_INDEX_PATH = ROOT / "data" / "tracks" / "search_index.json"
@@ -97,12 +99,18 @@ def process_camera(
     device: str | None = None,
     max_tracks: int = 60,
     min_observations: int = 2,
-    embedder: OSNetEmbedder | None = None,
+    embedder=None,
     write_crops: bool = True,
 ) -> list[dict]:
     cam = ct.camera
     H = camera_from_config(cam)
     frame_h, frame_w = ct.frames[0].shape[:2]
+    # Config homographies are expressed at the camera's native resolution, while samples
+    # and live frames may be decoded smaller. Scale foot pixels before projecting so the
+    # radar never silently doubles a walking distance.
+    pose = cam.get("pose") or {}
+    scale_x = float(pose.get("image_w") or frame_w) / max(1, frame_w)
+    scale_y = float(pose.get("image_h") or frame_h) / max(1, frame_h)
     # Wide establishing shots need a larger inference canvas to see 20-40 px people.
     imgsz = 1920 if max(frame_w, frame_h) >= 1600 else 960
     tracker = YoloByteTracker(device=device, imgsz=imgsz, conf=0.25)
@@ -116,7 +124,8 @@ def process_camera(
         except Exception:  # noqa: BLE001
             pass
     fps = 2.0
-    max_ground = 120.0 if cam["source"]["kind"] == "nyc_dot_jpeg" else 220.0
+    kind = cam["source"]["kind"]
+    max_ground = 120.0 if kind == "nyc_dot_jpeg" else (420.0 if kind == "caltrans_hls" else 220.0)
     acc: dict[int, dict] = {}
 
     for fi, frame in enumerate(ct.frames):
@@ -128,7 +137,7 @@ def process_camera(
             px, py = det.foot
             if not (0 <= px < frame_w and 0 <= py < frame_h):
                 continue
-            lat, lon = H.project_latlng(px, py)
+            lat, lon = H.project_latlng(px * scale_x, py * scale_y)
             if not (math.isfinite(lat) and math.isfinite(lon)):
                 continue
             if haversine_m(cam["lat"], cam["lon"], lat, lon) > max_ground:
@@ -203,12 +212,13 @@ def process_camera(
 
     if embedder is not None:
         for tr in tracks:
-            if tr["class_name"] == "person":
-                try:
-                    tr["_embedding"] = embedder.embed_bgr(tr["_crop_bgr"])
-                except Exception as exc:  # noqa: BLE001
-                    ct.notes.append(f"osnet failed: {exc}")
-                    tr["_embedding"] = None
+            if tr.get("_crop_bgr") is None:
+                continue
+            try:
+                tr["_embedding"] = embedder.embed_bgr(tr["_crop_bgr"])
+            except Exception as exc:  # noqa: BLE001
+                ct.notes.append(f"appearance backend failed: {exc}")
+                tr["_embedding"] = None
 
     ct.persons = sum(1 for t in tracks if t["class_name"] == "person")
     ct.vehicles = len(tracks) - ct.persons
@@ -294,7 +304,7 @@ def run(
             f"no captured samples found under {samples_dir or SAMPLES_DIR}; "
             "run `python -m ingest.capture_samples --cluster all` first"
         )
-    embedder = OSNetEmbedder(device=device)
+    embedder = build_embedder(device=device)
     all_tracks: list[dict] = []
     camera_summary = {}
     t0 = time.time()
@@ -322,15 +332,31 @@ def run(
                 f"({ct.persons}p/{ct.vehicles}v)  {time.time() - started:.1f}s"
             )
 
-    matches = match_cross_camera(all_tracks)
+    camera_names = {c["id"]: c["name"] for c in iter_cameras(None, config)}
+    trajectories = build_trajectories(all_tracks, camera_names=camera_names)
+    by_track = {t["id"]: t for t in all_tracks}
+    for trajectory in trajectories:
+        for track_id in trajectory["track_ids"]:
+            if track_id in by_track:
+                by_track[track_id]["entity_id"] = trajectory["entity_id"]
+    matches = trajectories
 
     # Build the plain-English search index from the track crops.
     search_idx = SearchIndex()
     if all_tracks and build_search:
-        siglip = SiglipEmbedder(device=device)
-        crops = [t["_crop_bgr"] for t in all_tracks]
-        embs = siglip.embed_images(crops, batch_size=8)
-        for tr, emb in zip(all_tracks, embs):
+        crops = [t["_crop_bgr"] for t in all_tracks if t.get("_crop_bgr") is not None]
+        indexed_tracks = [t for t in all_tracks if t.get("_crop_bgr") is not None]
+        embs: list[list[float]] = [[] for _ in indexed_tracks]
+        model_name = "attributes"
+        try:
+            siglip = SiglipEmbedder(device=device)
+            embs = siglip.embed_images(crops, batch_size=8).tolist()
+            model_name = siglip.model_name
+        except Exception as exc:  # noqa: BLE001
+            if verbose:
+                print(f"  SigLIP unavailable, using measured attributes: {str(exc)[:120]}")
+        search_idx = SearchIndex(model_name=model_name)
+        for tr, emb in zip(indexed_tracks, embs):
             search_idx.add(
                 SearchItem(
                     track_id=tr["id"],
@@ -342,11 +368,12 @@ def run(
                     lat=tr["lat"],
                     lon=tr["lon"],
                     crop=tr["crop"],
-                    embedding=emb.tolist(),
+                    embedding=emb,
+                    attrs=describe_attributes(tr["_crop_bgr"]),
                 )
             )
         if verbose:
-            print(f"  SigLIP indexed {len(search_idx.items)} crops")
+            print(f"  {model_name} indexed {len(search_idx.items)} crops")
 
     # Strip transient fields before serialising.
     for tr in all_tracks:
@@ -379,13 +406,16 @@ def run(
         "elapsed_s": round(time.time() - t0, 2),
         "tracks": all_tracks,
         "entities": matches,
+        "trajectories": trajectories,
         "clusters": clusters,
         "cameras": camera_summary,
         "stats": {
             "tracks": len(all_tracks),
             "persons": sum(1 for t in all_tracks if t["class_name"] == "person"),
             "vehicles": sum(1 for t in all_tracks if t["class_name"] != "person"),
-            "cross_camera_entities": len(matches),
+            "cross_camera_entities": len(trajectories),
+            "trajectories": len(trajectories),
+            "multi_camera_trajectories": sum(1 for t in trajectories if len(t["cameras"]) > 1),
             "search_items": len(search_idx.items),
         },
     }

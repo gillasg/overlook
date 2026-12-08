@@ -20,6 +20,7 @@ from urllib.parse import urlparse
 import cv2
 import numpy as np
 
+from .caltrans import CaltransHLSStream, fetch_static
 from .health import StatusRegistry
 from .nyc_dot import NYCDotPoller
 from .sources import (
@@ -31,8 +32,9 @@ from .sources import (
 )
 from .youtube_hls import YouTubeHLSStream
 
-# Two cams per cluster is the documented minimum; Shibuya and Times Square get an extra
-# frame source because they also exercise the counter validator and the radar layer.
+# Two cams per cluster is the documented minimum; Times Square gets an extra frame source
+# because it also exercises the radar layer. The Caltrans clusters are freeway vehicle
+# feeds, so a few dense interchanges are enough to prove the adapter.
 CAPTURE_PLAN = {
     "shinjuku": [
         "shinjuku-kabukicho-2",
@@ -51,6 +53,8 @@ CAPTURE_PLAN = {
         "shibuya-mcdonalds",
         "shibuya-inokashira",
     ],
+    "caltrans_d12_santa_ana": ["ca-423", "ca-110", "ca-441"],
+    "caltrans_d11_san_diego": ["sd-159", "sd-160", "sd-552"],
 }
 
 # Wide establishing shots need full 1080p for small pedestrians; corridor cams are fine
@@ -216,10 +220,99 @@ def capture_dot(cam: dict, status: StatusRegistry, allow_cached: bool = True) ->
         poller.close()
 
 
+def capture_caltrans(cam: dict, status: StatusRegistry, allow_cached: bool = True) -> dict:
+    """Pull 8 frames from a Caltrans HLS playlist; fall back to the 5 s static JPEG."""
+    started = time.time()
+    st = status.get(cam["id"], "caltrans_hls")
+    stream = CaltransHLSStream(cam, fps=2.0, width=960, status=st)
+    out = SAMPLES_DIR / cam["id"]
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        frames = stream.capture_frames(n=YT_FRAMES, fps=2.0, width=960)
+        try:
+            still = stream.capture_still(quality=2).frame
+        except Exception:  # noqa: BLE001
+            still = frames[0]
+        frame_meta = []
+        for i, fr in enumerate(frames):
+            p = out / f"frame_{i:03d}.jpg"
+            w, h, size = _write_jpg(p, fr)
+            frame_meta.append(
+                {"file": p.name, "width": w, "height": h, "bytes": size, "sha256": _sha(p.read_bytes())}
+            )
+        sp = out / "still.jpg"
+        sw, sh, ssize = _write_jpg(sp, still, quality=90)
+        meta = {
+            "camera_id": cam["id"],
+            "cluster": cam["cluster"],
+            "name": cam["name"],
+            "operator": cam["operator"],
+            "source": cam["source"],
+            "captured_at": time.time(),
+            "capture_started_at": started,
+            "captured_at_iso": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "proxy": "direct (keyless public HLS)",
+            "manifest_host": urlparse(cam["source"]["stream_url"]).netloc,
+            "verified_live": True,
+            "stream_type": "true HLS, 5 s segments",
+            "frames": frame_meta,
+            "still": {
+                "file": sp.name,
+                "width": sw,
+                "height": sh,
+                "bytes": ssize,
+                "sha256": _sha(sp.read_bytes()),
+            },
+            "capture_seconds": round(time.time() - started, 2),
+        }
+        (out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+        return {"ok": True, "camera": cam["id"], "frames": len(frames), "meta": meta}
+    except Exception as exc:  # noqa: BLE001
+        st.mark_error(str(exc))
+        still = None
+        try:
+            data = fetch_static(cam)
+            still = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        except Exception:  # noqa: BLE001
+            still = None
+        if still is not None:
+            sp = out / "still.jpg"
+            sw, sh, ssize = _write_jpg(sp, still, quality=90)
+            meta = {
+                "camera_id": cam["id"],
+                "cluster": cam["cluster"],
+                "name": cam["name"],
+                "operator": cam["operator"],
+                "source": cam["source"],
+                "captured_at": time.time(),
+                "captured_at_iso": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "verified_live": False,
+                "stream_type": "static JPEG fallback",
+                "hls_error": str(exc)[:300],
+                "frames": [],
+                "still": {"file": sp.name, "width": sw, "height": sh, "bytes": ssize},
+            }
+            (out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+            return {
+                "ok": True,
+                "camera": cam["id"],
+                "frames": 0,
+                "static_fallback": True,
+                "meta": meta,
+            }
+        if allow_cached:
+            cached = _cached_result(cam, out, str(exc))
+            if cached:
+                return cached
+        return {"ok": False, "camera": cam["id"], "error": str(exc)[-400:]}
+    finally:
+        stream.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     global SAMPLES_DIR
     ap = argparse.ArgumentParser(description="Capture verified live sample frames.")
-    ap.add_argument("--cluster", default="all", choices=["all", "shinjuku", "times_square", "shibuya"])
+    ap.add_argument("--cluster", default="all")
     ap.add_argument("--out", default=str(SAMPLES_DIR))
     ap.add_argument("--live-only", action="store_true", help="fail instead of reusing existing verified frames")
     args = ap.parse_args(argv)
@@ -229,6 +322,8 @@ def main(argv: list[str] | None = None) -> int:
 
     config = load_config()
     status = StatusRegistry()
+    if args.cluster != "all" and args.cluster not in CAPTURE_PLAN:
+        raise SystemExit(f"unknown cluster {args.cluster!r}; choose from {', '.join(CAPTURE_PLAN)}")
     plan = CAPTURE_PLAN if args.cluster == "all" else {args.cluster: CAPTURE_PLAN[args.cluster]}
     tasks = []
     for cluster, ids in plan.items():
@@ -239,11 +334,18 @@ def main(argv: list[str] | None = None) -> int:
     print(f"capturing {len(tasks)} cameras through {proxy_url()} (YouTube) / direct (DOT)")
     results = []
     allow_cached = not args.live_only
+    capture_fns = {
+        "youtube_hls": capture_youtube,
+        "nyc_dot_jpeg": capture_dot,
+        "caltrans_hls": capture_caltrans,
+    }
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         futures = {}
         for cam in tasks:
             kind = cam["source"]["kind"]
-            fn = capture_youtube if kind == "youtube_hls" else capture_dot
+            fn = capture_fns.get(kind)
+            if fn is None:
+                raise SystemExit(f"camera {cam['id']} has unsupported source kind {kind!r}")
             futures[pool.submit(fn, cam, status, allow_cached)] = cam
         for fut in concurrent.futures.as_completed(futures):
             cam = futures[fut]
@@ -257,6 +359,8 @@ def main(argv: list[str] | None = None) -> int:
                     f"  CACHED {res['camera']:26s} {res['frames']} previously verified frames; "
                     f"live pull failed: {res.get('live_error','')[:90]}"
                 )
+            elif res["ok"] and res.get("static_fallback"):
+                print(f"  STATIC {res['camera']:26s} HLS failed, kept the 5 s static JPEG")
             elif res["ok"]:
                 m = res["meta"]
                 first = m["frames"][0]

@@ -2,53 +2,76 @@
 
 Overlook turns verified public street cameras into a live, searchable 3D city radar:
 people and vehicles are detected, tracked, projected onto real GPS coordinates, matched
-across neighbouring cameras, and queried in plain English. The Phase 2 build adds an
-in-app live camera viewer and wall, explicit `LIVE` / `ARCHIVE` provenance, crowd
-analytics, cross-camera ribbons and a watchlist alert engine.
+across neighbouring cameras, and queried in plain English. Phase 3 federates five
+clusters in four cities, adds a spatio-temporal Re-ID graph with hand-off timelines,
+attribute/SigLIP search and a live-only rolling-baseline anomaly engine.
 
 ![Overlook 3D city radar](docs/radar.jpg)
 
-Every feed, endpoint and coordinate in `config/clusters.json` comes from live probes
-recorded in `../docs/cctv-live-feeds-audit.md` (2026-12-06). Hand-placed YouTube geometry
-is marked `pose-derived`; treat it as approximate until a landmark calibration is done
-with `tools/calibrate_homography.py`.
+Every feed, endpoint and coordinate in `config/clusters.json` traces to a live probe in
+[`docs/feed-registry.md`](docs/feed-registry.md) (2026-12-08) or the earlier
+[`../docs/cctv-live-feeds-audit.md`](../docs/cctv-live-feeds-audit.md) (2026-12-06).
+Hand-placed and freeway geometry is `pose-derived`; treat it as approximate until a
+landmark calibration with `tools/calibrate_homography.py`.
 
 ## Verified clusters
 
-| Cluster | Cameras | Source | Geometry |
-|---|---|---|---|
-| Shinjuku Kabukicho | 8 x 1920x1080@30 | YouTube HLS (residential proxy) | 572 m walking corridor |
-| Times Square / Midtown | 14 x 352x240@1fps + 4 x 1920x1080@30 | NYC DOT JPEG (keyless) + YouTube HLS | 4-block grid, 300 m radius |
-| Shibuya Center-gai | 4 x 1920x1080@30 | YouTube HLS (residential proxy) | one ~300 m street, 1 burnt-in AI counter |
+| Cluster | City | Cameras | Source | Geometry |
+|---|---|---|---|---|
+| `shinjuku` | Tokyo | 8 × 1080p30 | YouTube HLS (residential proxy) | 572 m walking corridor |
+| `shibuya` | Tokyo | 4 × 1080p30 | YouTube HLS (residential proxy) | one ~300 m street |
+| `times_square` | New York | 14 × 352×240@1fps + 4 × 1080p30 | NYC DOT JPEG (keyless) + YouTube HLS | 4-block grid, 300 m |
+| `caltrans_d12_santa_ana` | Santa Ana | 7 × 720p/432p @25–30 | Caltrans D12 HLS (keyless) | freeway interchange arc |
+| `caltrans_d11_san_diego` | San Diego | 9 × 1024p/480p @20–30 | Caltrans D11 HLS (keyless) | I-905 / SR-125 corridor |
+
+Caltrans is vehicle-only (no pedestrians). The district JSON advertises many dead
+playlists, so each camera in `config/` carries its own `ffprobe` result. Rejected public
+feeds and exact probe reasons (TfL, Windy, Singapore, TripCheck, WSDOT, FDOT, TxDOT, UK
+National Highways, Hong Kong TD, Taiwan MOTC, DriveBC, Finland Digitraffic and more) are
+listed in [`docs/feed-registry.md`](docs/feed-registry.md).
+
+## Phase 3 — federation, trajectories, search and anomalies
+
+- **City / cluster switcher.** The top bar is generated from `/api/clusters`, groups
+  Tokyo / New York / Santa Ana / San Diego, flies the MapLibre camera to each cluster,
+  filters the camera wall and stats, and shows operator attribution plus
+  `verified-live feed` and `pose-derived · unverified` provenance. Keys `1–9` switch.
+- **Cross-camera Re-ID graph.** `pipeline/reid_graph.py` links a track exit to adjacent
+  entries using geodesic distance, person/vehicle speed bounds, a travel-time window and
+  an appearance cosine gate. Output is a multi-camera trajectory with a hand-off timeline
+  (gap, distance, implied speed, appearance score), rendered as interactive polylines and
+  timeline cards. It is explicitly a candidate corridor, not an identity.
+- **Pluggable appearance.** OSNet-AIN when its checkpoint exists, SigLIP's image tower on
+  request, and a deterministic CPU `color-patch-v1` descriptor (HSV histograms + 3×3
+  spatial patches + edge energy) for fast local runs and pytest.
+- **Natural-language search.** `pipeline/text_search.py` parses colours, classes and
+  accessories (`"red jacket"`, `"yellow cab"`, `"person with backpack"`, `"white van"`),
+  ranks with SigLIP text-to-crop when available, and falls back to measured HSV
+  attributes on CPU. Results carry match reasons and highlight pins on the map.
+- **Rolling-baseline anomalies.** Per-camera live counts feed a bounded rolling
+  mean/std; spikes and drops are reported with transparent z-scores. Replay footage never
+  enters the baseline.
+- **Optional `gemini-decision-1` triage.** A cleanly isolated REST client, enabled only by
+  `OVERLOOK_GEMINI_DECISION_ENABLED=1` + `GEMINI_API_KEY`; disabled by default, mocked in
+  tests, and advisory only.
+- **GPU worker.** `tools/colab_reid_l4.py` exports OSNet/SigLIP descriptors or LoRA-trains
+  the OSNet backbone on Colab L4; `tools/colab_l4.sh` wires it into the full run.
 
 ## Phase 2 — live spatial UI
 
-- **Docked Live Feed Inspector.** Click any camera row or map marker to open a real frame
-  inside the app. The endpoint `/api/cameras/{id}/frame` proxies one JPEG at a time: the
-  newest retained live NYC DOT frame when the camera is genuinely live, otherwise the most
-  recent verified capture or track crop. `?annotate=1` burns boxes, reticles and telemetry
-  into the JPEG server-side.
-- **Camera Wall.** `2×2` and `3×3` grids (`G`) monitor several feeds at once. Every tile
-  polls the same frame proxy and carries its own provenance badge.
-- **LIVE vs ARCHIVE everywhere.** Tracks, map dots, camera rows, search results and the
-  inspector carry a pulsing cyan `LIVE` badge with relative age, or an amber `ARCHIVE`
-  badge with an absolute timestamp.
-- **Search filters.** `/api/search` accepts `mode=all|live|historical`,
-  `window=5m|1h|24h|all` and `sort=relevance|live|recent`; the search bar exposes the same
-  controls as tabs plus a sort selector.
-- **Crowd analytics.** `/api/crowd` returns per-camera live and historical people/vehicle
-  counts, a 12-point trend sparkline, baseline delta, FPS and latency. The `Crowd Heat`
-  layer (`H`) weights live detections higher than archive replay.
-- **Cross-camera tracking.** `/api/links` (also embedded in every snapshot) returns live
-  and historical links with distance, travel time and provenance. The map renders cyan
-  ribbons for live matches and dashed amber ribbons for archive handoffs.
+- **Docked live feed inspector.** `/api/cameras/{id}/frame` proxies one JPEG at a time;
+  `?annotate=1` burns boxes, reticles and telemetry into the image.
+- **Camera wall.** `2×2` / `3×3` grids (`G`) with per-tile provenance.
+- **LIVE vs ARCHIVE everywhere.** Live overlay tracks pulse cyan; replay, cached captures
+  and replayed trajectories stay amber with an absolute timestamp.
+- **Search filters.** `mode=all|live|historical`, `window=5m|1h|24h|all`,
+  `sort=relevance|live|recent`.
+- **Crowd analytics.** `/api/crowd` per-camera live/history counts, 12-point trend and
+  baseline delta; the `Crowd Heat` layer (`H`).
 - **Watchlist alerts.** `/api/alerts` + `/ws/alerts` evaluate crowd thresholds, query
-  matches and dwell-time rules against the live overlay, with a drawer, event ticker and
-  toasts. Three demo rules ship enabled.
-- **3D Buildings toggle.** The top HUD button or `3` fades the building extrusions away
-  for a crisp flat radar.
-- **Keyboard:** `/` focus search, `L` live-only search, `3` buildings, `H` crowd heat,
-  `G` camera wall, `Esc` close panels.
+  matches and dwell rules against the live overlay.
+- **Keyboard:** `/` search, `L` live-only, `3` buildings, `H` heat, `G` wall,
+  `T` trajectories, `A` anomalies, `1–9` clusters, `Esc` close panels.
 
 ## Quick start (local CPU smoke test, real frames)
 
@@ -58,10 +81,13 @@ uv venv .venv --python 3.12
 uv pip install --python .venv/bin/python torch torchvision --index-url https://download.pytorch.org/whl/cpu
 uv pip install --python .venv/bin/python -r requirements.txt
 
-# 1. Pull fresh live frames through the residential proxy and NYC DOT direct.
+# 0. Probe a keyless public DOT district (no proxy, no key).
+.venv/bin/python -m ingest.caltrans --district d12 --lat 33.7909 --lon -117.8904 --radius 1800
+
+# 1. Pull fresh live frames through the residential proxy (YouTube) and direct (DOT).
 .venv/bin/python -m ingest.capture_samples --cluster all
 
-# 2. Run YOLOv11 + ByteTrack + homography + OSNet-AIN + SigLIP on those real frames.
+# 2. Run YOLOv11 + ByteTrack + homography + appearance Re-ID + search indexing.
 .venv/bin/python -m pipeline.run_local --cluster all
 
 # 3. Boot the API + 3D radar.
@@ -81,44 +107,50 @@ One command for steps 1–2:
 ./tools/colab_l4.sh <account>
 ```
 
-The launcher uploads the repo to a Colab L4 session with
-`colab-acct <account>`, runs the full pipeline
-(`yolo11m` + 1920 px wide shots), downloads the processed tracks, search index and
-Shibuya benchmark, then stops the session and checks `Active assignments: 0` twice.
+The launcher uploads the repo to a Colab L4 session with `colab-acct <account>`, downloads
+the OSNet-AIN checkpoint, runs the full pipeline (`yolo11m` + 1920 px wide shots) with
+OSNet embeddings, exports `reid_embeddings.json`, downloads the processed tracks, search
+index and Shibuya benchmark, then stops the session and checks
+`Active assignments: 0` twice. Outputs land in `data/colab/`.
 
-**Verified run (2026-12-06):** NVIDIA L4, 68.1 s end-to-end, 65 tracks / 28 people /
-37 vehicles / 4 cross-camera handoff candidates, 0.09 compute units. Outputs land in
-`data/colab/`.
+Re-ID-only runs:
 
-## Verified local run (2026-12-06)
+```bash
+python tools/colab_reid_l4.py --mode embed --backend osnet --device cuda
+python tools/colab_reid_l4.py --mode finetune --labels data/reid_labels.jsonl --out data/tracks/reid_lora.pt
+```
 
-- 11 live cameras captured: 8 Shinjuku/4 Shibuya YouTube cams through
-  `socks5h://127.0.0.1:1081`, 2 Times Square NYC DOT JPEG cams direct, plus the
-  Times Square Crossroads 1080p YouTube anchor.
-- CPU pipeline: 56 tracks / 30 people / 26 vehicles / 2 cross-camera handoff candidates.
-- `pytest`: 54 passed. Headless MapLibre UI: cluster switch, inspector frame, camera wall,
-  3D toggle, filtered search and track trace all pass with zero page errors.
+## Verified local run (2026-12-08)
+
+- 17 sample cameras: 9 YouTube (4 Shinjuku / 4 Shibuya / 1 Times Square HD), 2 NYC DOT
+  direct, and 6 Caltrans D12/D11 freeway cameras direct. The residential tablet proxy was
+  offline during this build, so the YouTube samples reuse the 2026-12-06 verified captures.
+- CPU pipeline: 86 tracks / 34 people / 52 vehicles / 3 multi-camera trajectories.
+- `pytest`: 112 passed. Headless MapLibre UI: city switcher, inspector frame, camera wall,
+  3D toggle, trajectory hand-off timeline, filtered search, alerts and anomaly panel all
+  pass with zero page/console errors.
+- Tokyo YouTube IDs remain the ones live-verified on 2026-12-06. During this build the
+  residential tablet proxy was offline, so no new YouTube IDs were probed; no datacenter
+  YouTube request was attempted.
+- Caltrans probe: 16 of 44 advertised D12/D11 playlists near the two centres were live;
+  only the verified ones entered `config/`.
 - Shibuya validator: the operator's burnt-in counter read 12 people on all eight frames;
-  YOLOv11n counted 4–9 (mean absolute error 4.75, 40% relative). This is reported honestly
-  as a Phase 1 baseline, not a finished crowd counter.
-- YouTube note: the residential IP was later challenged with `Sign in to confirm you're not
-  a bot`. `ingest.capture_samples` now keeps previously verified frames and marks them
-  `CACHED` instead of failing the whole run. Set `OVERLOOK_YTDLP_COOKIES=/path/cookies.txt`
-  (or `OVERLOOK_YTDLP_EXTRACTOR_ARGS`) to restore live pulls; the captures above were
-  pulled live and pass `verified_live: true` in their `meta.json`.
+  YOLOv11n counted 4–9 (mean absolute error 4.75, 40% relative). Reported as a Phase 1
+  baseline, not a finished crowd counter.
 
 ## Layout
 
 ```
 config/clusters.json       verified cameras, GPS, FOV cones, homographies
-ingest/                    YouTube HLS puller + NYC DOT JPEG poller (proxy aware)
-pipeline/                  YOLOv11, ByteTrack, OSNet-AIN Re-ID, SigLIP search
-server/                    FastAPI REST + WebSocket, frame proxy, crowd, alerts
-web/                       MapLibre GL 3D radar + live viewer/wall (vanilla JS modules)
-tools/                     calibration, Shibuya benchmark, Colab launcher
-data/samples/              small verified JPEG frames + capture metadata
-data/tracks/replay.jsonl   real processed tracks used by the radar replay
-tests/                     API, geometry, search, crowd, alert and UI smoke checks
+ingest/                    shared HLS reader, YouTube proxy puller, Caltrans + NYC DOT
+pipeline/                  YOLOv11, ByteTrack, appearance Re-ID graph, text search, anomalies
+server/                    FastAPI REST + WebSocket, frame proxy, crowd, trajectories, alerts
+web/                       MapLibre GL 3D radar + city switcher, viewer/wall, timelines
+tools/                     calibration, Shibuya benchmark, Colab L4, Re-ID worker
+docs/feed-registry.md      every accepted and rejected feed with its live probe reason
+data/samples/              small verified JPEG frames + capture/probe metadata
+data/tracks/replay.jsonl   real processed tracks, trajectories and entities
+tests/                     API, geometry, Re-ID, search, anomaly, triage and UI smoke
 ```
 
 ## Environment
@@ -129,11 +161,15 @@ silent fallback so old shells keep working.
 | Variable | Purpose |
 |---|---|
 | `OVERLOOK_SOCKS_PROXY` | Residential proxy (default `socks5h://127.0.0.1:1081`) |
-| `OVERLOOK_LIVE` | Set `0` to disable the live NYC DOT overlay |
+| `OVERLOOK_LIVE` | Set `0` to disable the live NYC DOT overlay and anomaly sampler |
 | `OVERLOOK_YTDLP_COOKIES` | Cookie file when YouTube asks for a sign-in |
 | `OVERLOOK_YTDLP_EXTRACTOR_ARGS` | Extra yt-dlp extractor arguments |
 | `OVERLOOK_YOLO_WEIGHTS` | Override the YOLOv11 checkpoint |
+| `OVERLOOK_REID_EMBEDDER` | `auto|osnet|siglip|color` appearance backend |
 | `OVERLOOK_CACHE` | Model cache directory |
+| `OVERLOOK_GEMINI_DECISION_ENABLED` | `1` to arm optional Gemini triage |
+| `GEMINI_API_KEY` | Key for triage; absent means the endpoint returns `skipped` |
+| `OVERLOOK_GEMINI_DECISION_MODEL` | Triage model id (default `gemini-decision-1`) |
 | `OVERLOOK_PORT` | Port used by `scripts/smoke.sh` |
 
 ## Scope
@@ -142,5 +178,6 @@ silent fallback so old shells keep working.
   discarded; nothing is re-broadcast. The in-app viewer serves one proxied JPEG at a time.
 - No archive publication or raw-frame redistribution.
 - YouTube ingestion must egress through a residential proxy; datacenter IPs are blocked.
-- NYC DOT and tesseract run direct/keyless.
-
+- NYC DOT and Caltrans run direct/keyless.
+- Geometry is honest: pose-derived homographies stay `verified: false` until landmark
+  calibration. Credentials and private/Shodan-style cameras are out of scope.

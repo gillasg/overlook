@@ -56,10 +56,16 @@ def test_registry_youtube_sources_are_proxy_bound():
                 assert src["proxy_required"] is True
                 assert src["video_id"]
                 assert "watch?v=" in src["watch_url"]
-            else:
-                assert src["kind"] == "nyc_dot_jpeg"
+            elif src["kind"] == "nyc_dot_jpeg":
                 assert src["proxy_required"] is False
                 assert src["image_url"].startswith("https://webcams.nyctmc.org/api/cameras/")
+            elif src["kind"] == "caltrans_hls":
+                assert src["proxy_required"] is False
+                assert src["stream_url"].startswith("https://wzmedia.dot.ca.gov/")
+                assert src["verified_live"] is True
+                assert src["probe"]["width"] > 0
+            else:
+                raise AssertionError(f"unexpected source kind {src['kind']}")
 
 
 def test_nyc_dot_inventory_count_in_registry():

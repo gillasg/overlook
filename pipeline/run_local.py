@@ -12,11 +12,13 @@ import time
 
 from .engine import SEARCH_INDEX_PATH, run
 from .siglip_search import SearchIndex
+from ingest.sources import load_config
 
 
 def main(argv: list[str] | None = None) -> int:
+    clusters = ["all", *load_config()["clusters"].keys()]
     ap = argparse.ArgumentParser(description="Detect, track, project and index real frames.")
-    ap.add_argument("--cluster", default="all", choices=["all", "shinjuku", "times_square", "shibuya"])
+    ap.add_argument("--cluster", default="all", choices=clusters)
     ap.add_argument("--device", default=None, help="cpu or cuda (default: auto)")
     ap.add_argument("--max-tracks", type=int, default=60, help="max tracks kept per camera")
     ap.add_argument("--samples", default=None, help="sample directory (default data/samples)")

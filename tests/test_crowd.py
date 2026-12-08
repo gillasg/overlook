@@ -30,7 +30,7 @@ def test_crowd_endpoint_shape_and_trends(client):
 
 def test_crowd_all_clusters(client):
     data = client.get("/api/crowd?cluster=all").json()
-    assert len(data["cameras"]) == 30
+    assert len(data["cameras"]) == 46
     assert data["totals"]["history"] >= 0
 
 

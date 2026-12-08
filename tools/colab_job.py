@@ -58,6 +58,18 @@ def main() -> int:
     env["OVERLOOK_CACHE"] = "/content/cache"
     # A larger YOLO variant is affordable on L4 and helps with 20-40 px pedestrians.
     env.setdefault("OVERLOOK_YOLO_WEIGHTS", "/content/cache/yolo11m.pt")
+    env["OVERLOOK_REID_EMBEDDER"] = "osnet"
+
+    # Pull the OSNet-AIN person/vehicle checkpoint once, then embed every crop with it.
+    run(
+        [
+            sys.executable,
+            "-c",
+            "from pipeline.osnet_ain import _download_checkpoint; print(_download_checkpoint())",
+        ],
+        cwd=str(ROOT),
+        env=env,
+    )
     out = ROOT / "data" / "tracks" / "replay_colab.json"
     idx = ROOT / "data" / "tracks" / "search_index_colab.json"
     run(
@@ -75,6 +87,24 @@ def main() -> int:
             str(idx),
             "--max-tracks",
             "80",
+        ],
+        cwd=str(ROOT),
+        env=env,
+    )
+    run(
+        [
+            sys.executable,
+            "tools/colab_reid_l4.py",
+            "--mode",
+            "embed",
+            "--backend",
+            "osnet",
+            "--device",
+            "cuda",
+            "--replay",
+            str(out),
+            "--out",
+            str(ROOT / "data" / "tracks" / "reid_embeddings.json"),
         ],
         cwd=str(ROOT),
         env=env,
