@@ -21,3 +21,6 @@ data/tracks/
 
 data/status.json
 data/global_catalog.json
+data/track_events.db
+data/track_events.db-wal
+data/track_events.db-shm

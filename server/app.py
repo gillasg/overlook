@@ -438,6 +438,24 @@ async def ws_alerts(websocket: WebSocket):
         raise
 
 
+@app.get("/api/four-model/status")
+def four_model_status_view():
+    """Four-model live wiring status (honest provenance + blockers)."""
+    return state.live.four_model_status()
+
+
+@app.get("/api/track-events")
+def track_events_view(camera_id: str | None = None, limit: int = Query(200, ge=1, le=1000)):
+    """Latest four-model TrackEvents per live track, with provenance."""
+    items = state.live.track_events(cam_id=camera_id, limit=limit)
+    return {
+        "enabled": state.live.four_model_enabled,
+        "mode": state.live.four_model_mode if state.live.four_model_enabled else None,
+        "events": items,
+        "count": len(items),
+    }
+
+
 @app.get("/api/live")
 def live_stub():
     return JSONResponse(

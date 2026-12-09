@@ -479,6 +479,12 @@ class PipelineConfig:
     qwen_model: str | None = None
     qwen_4bit: bool = True
     embed_new_tracks_only: bool = True
+    # Stage switches for the live server path: the benchmark/Colab path keeps
+    # the defaults (all stages on); the live path disables stages it cannot
+    # serve so a missing embedder degrades to ``None`` fields, never a crash.
+    enable_siglip: bool = True
+    enable_dino: bool = True
+    enable_qwen: bool = True
     trigger: VlmTrigger = field(default_factory=lambda: VlmTrigger(max_per_track=1))
     zone_of: Callable[[str, int, list[float] | None], str | None] | None = None
 
@@ -508,10 +514,14 @@ class FourModelPipeline:
             imgsz=self.config.imgsz,
             conf=self.config.conf,
         )
-        self.siglip = Siglip2Embedder(model_name=self.config.siglip_model, device=self.config.device)
+        self.siglip: Siglip2Embedder | None = None
+        if self.config.enable_siglip:
+            self.siglip = Siglip2Embedder(model_name=self.config.siglip_model, device=self.config.device)
         try:
-            self.dino: DinoEmbedder | None = DinoEmbedder(
-                model_name=self.config.dino_model, device=self.config.device
+            self.dino: DinoEmbedder | None = (
+                DinoEmbedder(model_name=self.config.dino_model, device=self.config.device)
+                if self.config.enable_dino
+                else None
             )
         except Exception as exc:  # noqa: BLE001
             print(f"[stage2b] unavailable, continuing without DINO: {exc}", flush=True)
@@ -559,12 +569,13 @@ class FourModelPipeline:
         if new_dets:
             crops = [self._crop(frame_bgr, d.xyxy) for d in new_dets]
             t0 = time.perf_counter()
-            try:
-                sig = self.siglip.embed_images(crops)
-                for det, vec in zip(new_dets, sig):
-                    siglip_vecs[det.track_id] = [float(v) for v in vec]
-            except Exception as exc:  # noqa: BLE001
-                print(f"[stage2a] embed failed, continuing: {exc}", flush=True)
+            if self.siglip is not None:
+                try:
+                    sig = self.siglip.embed_images(crops)
+                    for det, vec in zip(new_dets, sig):
+                        siglip_vecs[det.track_id] = [float(v) for v in vec]
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[stage2a] embed failed, continuing: {exc}", flush=True)
             self._timings["stage2a"].append((time.perf_counter() - t0) * 1000.0)
             self._counts["siglip_embeds"] += len(new_dets) if siglip_vecs else 0
 
@@ -604,7 +615,11 @@ class FourModelPipeline:
             # Fire on first sighting of each track so the benchmark captures one
             # real VLM call per track, and on later hits only when gated in.
             first_sighting = self.stream.first_seen(cam_id, det.track_id) is None
-            if (fire or first_sighting) and self.stream.vlm_count(cam_id, det.track_id) == 0:
+            if (
+                self.config.enable_qwen
+                and (fire or first_sighting)
+                and self.stream.vlm_count(cam_id, det.track_id) == 0
+            ):
                 t0 = time.perf_counter()
                 crop = self._crop(frame_bgr, det.xyxy)
                 ev.vlm_note = self.qwen.summarize(crop)
@@ -633,7 +648,7 @@ class FourModelPipeline:
             counts=dict(self._counts),
             resolved={
                 "stage1_yolo": self.tracker.resolved_weights,
-                "stage2a_siglip": self.siglip.resolved_model,
+                "stage2a_siglip": self.siglip.resolved_model if self.siglip else None,
                 "stage2b_dino": self.dino.resolved_model if self.dino else None,
                 "stage3_qwen": self.qwen.resolved_model,
             },
