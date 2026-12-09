@@ -19,6 +19,7 @@ from pipeline.gemini_decision import GeminiDecisionClient, anomaly_prompt
 
 from . import frames
 from .alerts import alerts
+from .gpu_batch import router as gpu_batch_router
 from .state import state
 from .views import byo, camera_timeline, overview
 
@@ -49,6 +50,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# On-demand GPU burst (explicit POST only; see server/gpu_batch.py).
+app.include_router(gpu_batch_router)
 
 
 class AlertRuleIn(BaseModel):
