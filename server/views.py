@@ -16,22 +16,32 @@ from urllib.parse import urlsplit, urlunsplit
 LIVE_FRESH_S = 30.0
 
 STATUS_LABELS = {
-    "live": "Live frame in the last 30 s",
-    "degraded": "Verified feed, no fresh frame right now",
+    "live": "Live now",
+    "degraded": "Verified feed — no fresh frame held right now",
     "archive": "Archive sample only",
     "offline": "Offline",
 }
 
 
 def camera_status(public: dict) -> str:
-    """Honest per-camera status from the public camera record."""
+    """Honest per-camera status from the public camera record.
+
+    ``live`` here means the server currently holds a fresh frame: the live
+    overlay (30 s window unless the camera carries its own snapshot window)
+    or a snapshot fetched within that camera's operator cadence window.
+    Snapshot-only catalogue cameras whose metadata is freshly refreshed are
+    also live: their frame is fetched on demand as soon as one is opened.
+    """
     if public.get("online") is False:
         return "offline"
     if public.get("live"):
         age = public.get("last_frame_age_s")
-        if age is not None and float(age) <= LIVE_FRESH_S:
+        window = float(public.get("live_fresh_window_s") or LIVE_FRESH_S)
+        if age is None or float(age) <= window:
             return "live"
         return "degraded"
+    if public.get("snapshot_only") and public.get("snapshot_feed_live"):
+        return "live"
     if public.get("feed_verified_live"):
         return "degraded"
     if public.get("frame_available"):

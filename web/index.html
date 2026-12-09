@@ -90,28 +90,31 @@
     <div class="feed">
       <img id="feed-img" alt="Camera frame" />
       <canvas id="feed-canvas"></canvas>
-      <div class="feed-empty is-hidden" id="feed-empty">No frame available for this camera right now.</div>
+      <div class="feed-empty is-hidden" id="feed-empty">No fresh frame right now.</div>
       <div class="feed-foot">
-        <span id="feed-source">--</span>
-        <label class="check"><input type="checkbox" id="feed-overlay" checked />Detections</label>
+        <span class="feed-foot-left">
+          <a id="feed-source-link" href="#" target="_blank" rel="noopener">Source</a>
+          <span id="feed-source">--</span>
+        </span>
+        <span class="feed-foot-right">
+          <label class="check"><input type="checkbox" id="feed-overlay" checked />Detections</label>
+          <button type="button" class="btn btn-small feed-expand" id="feed-expand" aria-pressed="false">Larger view</button>
+        </span>
       </div>
     </div>
-    <div class="tabs" role="tablist">
-      <button type="button" data-tab="info" class="is-on">Overview</button>
-      <button type="button" data-tab="time">Time travel</button>
-      <button type="button" data-tab="rules">Tripwire</button>
-      <button type="button" data-tab="pulse">City pulse</button>
+    <div class="tabs" role="tablist" aria-label="Camera details">
+      <button type="button" data-tab="info" class="is-on">Live feed &amp; detections</button>
+      <button type="button" data-tab="history">History &amp; rules</button>
     </div>
     <section class="tab" data-pane="info" id="pane-info"></section>
-    <section class="tab is-hidden" data-pane="time" id="pane-time"></section>
-    <section class="tab is-hidden" data-pane="rules" id="pane-rules"></section>
-    <section class="tab is-hidden" data-pane="pulse" id="pane-pulse"></section>
+    <section class="tab is-hidden" data-pane="history" id="pane-history">
+      <div id="history-time"></div>
+      <div id="history-rules"></div>
+      <div id="history-pulse"></div>
+    </section>
   </template>
 
   <footer class="statusbar">
-    <span class="conn"><i class="dot" id="conn-dot"></i><span id="conn-label">Connecting</span></span>
-    <span id="overlay-label">--</span>
-    <span id="basemap-label">basemap loading</span>
     <span class="grow"></span>
     <span class="keys"><kbd>/</kbd> search <kbd>Esc</kbd> back <kbd>0</kbd> world <kbd>1–9</kbd> city <kbd>A</kbd> radar <kbd>R</kbd> tripwires <kbd>N</kbd> camera</span>
     <span id="clock">--:--:--</span>

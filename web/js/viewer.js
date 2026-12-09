@@ -35,7 +35,7 @@ export class CameraViewer {
       this.loaded = false;
       empty.classList.remove("is-hidden");
       this.draw();
-      this.onFrame?.({ ok: false });
+      this.onFrame?.({ ok: false, lastAvailableAt: this.cam?.last_available_at ?? null });
     });
   }
 

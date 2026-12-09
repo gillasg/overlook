@@ -1,7 +1,7 @@
 // Overlook UI controller: four zoom levels with progressive disclosure.
 //   1 World   — globe, city beacons with honest status counts
 //   2 City    — camera status dots, FOV cones, search + filters
-//   3 Camera  — lock-on dossier: snapshot feed, time travel, tripwire builder, city pulse
+//   3 Camera  — lock-on panel: live feed & detections, plus history & rules
 //   4 Target  — cross-camera trail on the map + handoff timeline
 import { api } from "./api.js";
 import { AlertFeed } from "./alerts.js";
@@ -40,6 +40,7 @@ const state = {
   alerts: null,
   byo: [],
   showOffline: false,
+  showAllCams: false,
   lastMessageAt: 0,
   loadToken: 0,
   mapReady: false,
@@ -50,9 +51,8 @@ let viewer = null;
 let timelineCache = null;
 
 const radar = new RadarMap("map", {
-  onReady: (kind) => {
+  onReady: () => {
     state.mapReady = true;
-    $("basemap-label").textContent = kind === "vector" ? "basemap vector" : "basemap raster fallback";
     paintMap();
   },
   onClusterClick: (id) => openCity(id),
@@ -88,31 +88,92 @@ function setLevel(level) {
   renderCrumbs();
 }
 
-function renderCrumbs() {
-  const parts = [{ label: "World", go: () => openWorld(), level: 1 }];
-  if (state.clusterMeta && state.level >= 2) {
-    parts.push({ label: state.clusterMeta.name?.split(" / ")[0] || state.cluster, go: () => backToCity(), level: 2 });
-  }
-  const cam = state.cameraById.get(state.cameraId);
-  if (cam && state.level >= 3) parts.push({ label: cam.name, go: () => openCamera(cam.id), level: 3 });
-  if (state.target && state.level >= 4) parts.push({ label: state.target.label, go: null, level: 4 });
-  const el = $("crumbs");
-  el.innerHTML = "";
-  parts.forEach((p, i) => {
-    if (i) el.insertAdjacentHTML("beforeend", `<span class="sep">/</span>`);
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = p.label;
-    b.className = i === parts.length - 1 ? "is-current" : "";
-    if (p.go) b.addEventListener("click", p.go);
-    el.appendChild(b);
-  });
+function clusterLabel(c) {
+  const name = String(c.name || c.id).split(" / ")[0];
+  return c.city && !name.startsWith(c.city) ? `${c.city} — ${name}` : name;
 }
 
-function setConn(status) {
-  const dot = $("conn-dot");
-  dot.className = `dot ${status === "live" ? "s-live" : status === "connecting" ? "s-archive" : "s-degraded"}`;
-  $("conn-label").textContent = { live: "Connected", connecting: "Connecting", reconnecting: "Reconnecting", degraded: "Degraded" }[status] || status;
+function crumbSelect({ ariaLabel, value, options, isCurrent = false, onChange }) {
+  const sel = document.createElement("select");
+  sel.className = `crumb-select${isCurrent ? " is-current" : ""}`;
+  sel.setAttribute("aria-label", ariaLabel);
+  for (const o of options) {
+    const opt = document.createElement("option");
+    opt.value = o.value;
+    opt.textContent = o.label;
+    if (o.value === value) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  sel.addEventListener("change", () => onChange(sel.value));
+  return sel;
+}
+
+function renderCrumbs() {
+  const el = $("crumbs");
+  el.innerHTML = "";
+  const sep = () => el.insertAdjacentHTML("beforeend", `<span class="sep">/</span>`);
+  const clusterOptions = state.clusters.map((c) => ({ value: c.id, label: clusterLabel(c) }));
+  // World dropdown: pick World, or jump straight to any city.
+  el.appendChild(crumbSelect({
+    ariaLabel: "World or jump to a city",
+    value: state.level >= 2 && state.cluster ? state.cluster : "",
+    options: [{ value: "", label: "World" }, ...clusterOptions],
+    isCurrent: state.level === 1,
+    onChange: (v) => (v ? openCity(v) : openWorld()),
+  }));
+  if (state.clusterMeta && state.level >= 2) {
+    sep();
+    el.appendChild(crumbSelect({
+      ariaLabel: "City",
+      value: state.cluster,
+      options: clusterOptions,
+      isCurrent: state.level === 2,
+      onChange: (v) => { if (v && v !== state.cluster) openCity(v); else backToCity(); },
+    }));
+  }
+  const cam = state.cameraById.get(state.cameraId);
+  if (cam && state.level >= 3) {
+    sep();
+    const camOptions = [...state.cameras]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((c) => ({ value: c.id, label: c.name }));
+    el.appendChild(crumbSelect({
+      ariaLabel: "Camera in this city",
+      value: state.cameraId,
+      options: camOptions,
+      isCurrent: state.level === 3,
+      onChange: (v) => { if (v && v !== state.cameraId) openCamera(v); },
+    }));
+  }
+  if (state.target && state.level >= 4) {
+    sep();
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = state.target.label;
+    b.className = "is-current";
+    el.appendChild(b);
+  }
+}
+
+function setConn() {
+  // Connection chrome is intentionally quiet: no dot, no label.
+}
+
+function lastAvailableText(cam) {
+  const ts = Number(cam?.last_available_at);
+  if (!cam?.last_available_at || !Number.isFinite(ts) || ts <= 0) return "Last available: never fetched yet";
+  const age = relativeAge(Date.now() / 1000 - ts);
+  return `Last available: ${fmtTime(ts)}${age ? ` (${age})` : ""}`;
+}
+
+function setExpanded(on) {
+  document.body.classList.toggle("feed-expanded", !!on);
+  const b = $("feed-expand");
+  if (b) {
+    b.setAttribute("aria-pressed", String(!!on));
+    b.textContent = on ? "Smaller view" : "Larger view";
+  }
+  radar.map?.resize();
 }
 
 function showRight(view, { title, sub = "", pill = "" }) {
@@ -133,6 +194,7 @@ function showRight(view, { title, sub = "", pill = "" }) {
 function hideRight() {
   state.rightView = null;
   radar.rightPanel = false;
+  document.body.classList.remove("feed-expanded");
   $("right-card").classList.add("is-hidden");
   viewer?.stop();
 }
@@ -144,7 +206,6 @@ async function loadOverview() {
     const data = await api.overview();
     state.overview = data;
     state.clusters = data.clusters || [];
-    $("overlay-label").textContent = data.live_overlay ? "live overlay on" : "live overlay off — archive only";
     radar.setClusters(state.clusters);
     if (state.level === 1) renderCityList();
     const n = state.clusters.reduce((a, c) => a + (c.anomalies || 0), 0);
@@ -222,6 +283,7 @@ function openWorld() {
 
 async function openCity(id) {
   const token = ++state.loadToken;
+  state.showAllCams = false;
   state.cluster = id;
   state.cameraId = null;
   state.target = null;
@@ -299,11 +361,16 @@ function renderCameraList() {
   if (!counts.live) {
     html += `<div class="banner">No camera in this city has a fresh live frame right now. Dots show the honest state of each feed.</div>`;
   }
-  html += cams.map((c) => {
+  const LIMIT = state.showAllCams ? cams.length : 150;
+  const shown = cams.slice(0, LIMIT);
+  html += shown.map((c) => {
     const crowd = state.crowdByCam.get(c.id);
     const det = live.get(c.id);
+    const frameSub = c.last_frame_age_s != null && c.last_frame_age_s !== ""
+      ? `frame ${relativeAge(c.last_frame_age_s)}`
+      : (c.snapshot_only ? "live snapshot feed" : "live");
     const sub = [
-      c.status === "live" ? `frame ${relativeAge(c.last_frame_age_s)}` : c.status_label,
+      c.status === "live" ? frameSub : c.status_label,
       det ? `${det} live det.` : "",
     ].filter(Boolean).join(" · ");
     return `<button class="row ${c.id === state.cameraId ? "is-on" : ""}" type="button" data-cam="${escapeHtml(c.id)}">
@@ -312,9 +379,13 @@ function renderCameraList() {
       <span class="row-side">${crowd?.trend?.length ? sparkline(crowd.trend) : escapeHtml(c.resolution || "")}</span>
     </button>`;
   }).join("") || `<div class="empty">All cameras here are offline. Tick “Offline” below to show them.</div>`;
+  if (cams.length > LIMIT) {
+    html += `<div class="show-all-row"><button class="btn btn-small" type="button" id="show-all-cams">Show all ${cams.length} cameras</button></div>`;
+  }
   body.innerHTML = html;
   body.scrollTop = scroll;
   body.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => openCamera(b.dataset.cam)));
+  $("show-all-cams")?.addEventListener("click", () => { state.showAllCams = true; renderCameraList(); });
 }
 
 function applySnapshot(snap) {
@@ -371,28 +442,57 @@ async function openCamera(id) {
   const body = showRight("camera", { title: cam.name, sub: `${cam.operator || "public feed"} · ${cam.resolution || ""}`, pill: statusPill(cam.status) });
   body.innerHTML = "";
   body.appendChild($("tpl-camera").content.cloneNode(true));
+  setExpanded(false);
   viewer?.stop();
   viewer = new CameraViewer({
     img: $("feed-img"),
     canvas: $("feed-canvas"),
     empty: $("feed-empty"),
-    onFrame: ({ ok }) => paintFeedSource(ok),
+    onFrame: ({ ok, lastAvailableAt }) => paintFeedSource(ok, lastAvailableAt),
   });
   viewer.setCamera(cam, cameraTracks(id));
-  viewer.start(cam.status === "live" ? 1500 : 4000);
+  // Snapshot feeds refresh server-side at the operator cadence (cached); the
+  // viewer just re-asks. Live overlay cameras poll fast, snapshots slower.
+  viewer.start(cam.live_overlay ? 1500 : cam.snapshot_only ? 5000 : cam.status === "live" ? 3000 : 4000);
   $("feed-overlay").addEventListener("change", (e) => viewer.setOverlay(e.target.checked));
+  $("feed-expand").addEventListener("click", () => setExpanded(!document.body.classList.contains("feed-expanded")));
   body.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  paintFeedSource(false, cam.last_available_at);
   setTab("info");
   radar.flyTo(cam.lat, cam.lon, 17.3);
 }
 
-function paintFeedSource(ok) {
+function sourceLinkHtml(cam) {
+  if (!cam?.source_url) return escapeHtml(cam?.source_label || cam?.operator || "Public feed");
+  return `<a href="${escapeHtml(cam.source_url)}" target="_blank" rel="noopener">${escapeHtml(cam.source_label || cam.operator || "Source")} ↗</a>`;
+}
+
+function paintFeedSource(ok, lastAvailableAt = null) {
   const cam = state.cameraById.get(state.cameraId);
   const el = $("feed-source");
+  const link = $("feed-source-link");
   if (!cam || !el) return;
-  if (!ok) el.textContent = "no frame";
-  else if (viewer?.index != null) el.textContent = `archive frame #${viewer.index + 1}`;
-  else el.textContent = cam.status === "live" ? `live snapshot · ${relativeAge(cam.last_frame_age_s) || "now"}` : "archive sample · not live";
+  if (link) {
+    if (cam.source_url) {
+      link.href = cam.source_url;
+      link.textContent = `${cam.source_label || cam.operator || "Source"} ↗`;
+      link.classList.remove("is-hidden");
+    } else {
+      link.classList.add("is-hidden");
+    }
+  }
+  const view = { ...cam, last_available_at: cam.last_available_at ?? lastAvailableAt };
+  if (!ok) {
+    el.textContent = lastAvailableText(view);
+    const empty = $("feed-empty");
+    if (empty) empty.textContent = `No fresh frame right now. ${lastAvailableText(view)}`;
+  } else if (viewer?.index != null) {
+    el.textContent = `archive frame #${viewer.index + 1} · ${lastAvailableText(view)}`;
+  } else if (cam.status === "live") {
+    el.textContent = `live snapshot · ${relativeAge(cam.last_frame_age_s) || "now"}`;
+  } else {
+    el.textContent = `archive sample · ${lastAvailableText(view)}`;
+  }
 }
 
 function setTab(tab) {
@@ -400,9 +500,13 @@ function setTab(tab) {
   body.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("is-on", b.dataset.tab === tab));
   body.querySelectorAll(".tab").forEach((p) => p.classList.toggle("is-hidden", p.dataset.pane !== tab));
   if (tab === "info") renderInfoPane();
-  if (tab === "time") renderTimePane();
-  if (tab === "rules") renderRulesPane();
-  if (tab === "pulse") renderPulsePane();
+  if (tab === "history") renderHistoryPane();
+}
+
+function renderHistoryPane() {
+  renderTimePane();
+  renderRulesPane();
+  renderPulsePane();
 }
 
 function refreshCameraLive() {
@@ -433,10 +537,10 @@ function renderInfoPane() {
   pane.innerHTML = `
     <div class="kv">
       <div><label>Status</label><span>${escapeHtml(cam.status_label)}</span></div>
-      <div><label>Frame age</label><span>${cam.status === "live" ? escapeHtml(relativeAge(cam.last_frame_age_s)) : "—"}</span></div>
+      <div><label>Last available</label><span>${escapeHtml(lastAvailableText(cam).replace("Last available: ", ""))}</span></div>
+      <div><label>Source</label><span>${sourceLinkHtml(cam)}</span></div>
       <div><label>Resolution · fps</label><span>${escapeHtml(cam.resolution || "—")} · ${escapeHtml(cam.fps ?? "—")}</span></div>
-      <div><label>Geometry</label><span>${cam.homography_verified ? "landmark · verified" : "pose-derived · unverified"}</span></div>
-      <div><label>Live now</label><span>${crowd?.live?.total ?? live.length}</span></div>
+      <div><label>Live detections now</label><span>${crowd?.live?.total ?? live.length}</span></div>
       <div><label>Archive sightings</label><span>${crowd?.history?.total ?? "—"}</span></div>
     </div>
     <h3>Live detections</h3>
@@ -452,7 +556,7 @@ function renderInfoPane() {
 }
 
 async function renderTimePane() {
-  const pane = $("pane-time");
+  const pane = $("history-time");
   const id = state.cameraId;
   if (!pane || !id) return;
   if (!timelineCache || timelineCache.camera_id !== id) {
@@ -477,6 +581,7 @@ async function renderTimePane() {
   }
   const hmax = Math.max(1, ...hist);
   pane.innerHTML = `
+    <h3>Past sightings</h3>
     <p class="note">Every past sighting this camera recorded, newest first. Click one to lock onto it.</p>
     ${frames > 1 ? `
       <div class="strip-head"><span>Archive frames</span><span class="mono" id="scrub-label">following latest</span></div>
@@ -587,18 +692,18 @@ function bindRuleRows(root) {
 }
 
 function renderRulesPane() {
-  const pane = $("pane-rules");
+  const pane = $("history-rules");
   if (!pane) return;
   const id = state.cameraId;
   const rules = (state.alerts?.rules || []).filter((r) => r.camera_id === id || r.camera_id === "all");
-  pane.innerHTML = `<p class="note">Standing rules run on live detections only. Nothing fires from archive replay.</p>
+  pane.innerHTML = `<h3>Rules for this camera</h3><p class="note">Standing rules run on live detections only. Nothing fires from past recordings.</p>
     ${ruleFormHtml(id)}<h3>Rules covering this camera</h3><div id="pane-rule-list">${ruleRows(rules)}</div>`;
   bindRuleForm(pane);
   bindRuleRows(pane);
 }
 
 function renderPulsePane() {
-  const pane = $("pane-pulse");
+  const pane = $("history-pulse");
   const id = state.cameraId;
   if (!pane) return;
   const crowd = state.crowdByCam.get(id);
@@ -606,7 +711,7 @@ function renderPulsePane() {
   const base = (a?.cameras || []).find((c) => c.camera_id === id);
   const flagged = (a?.anomalies || []).filter((x) => x.camera_id === id);
   pane.innerHTML = `
-    <h3>Footfall and traffic</h3>
+    <h3>Activity on this camera</h3>
     ${crowd ? `
       <div class="kv">
         <div><label>Live in view</label><span>${crowd.live?.total ?? 0}</span></div>
@@ -614,7 +719,7 @@ function renderPulsePane() {
         <div><label>Trend</label><span>${sparkline(crowd.trend)} ${crowd.delta_pct != null ? `${crowd.delta_pct > 0 ? "+" : ""}${crowd.delta_pct}%` : ""}</span></div>
         <div><label>People / vehicles</label><span>${crowd.live?.persons ?? "—"} / ${crowd.live?.vehicles ?? "—"}</span></div>
       </div>` : `<div class="empty">No crowd counts for this camera yet.</div>`}
-    <h3>Rolling baseline</h3>
+    <h3>What's normal here</h3>
     ${!a?.enabled ? `<div class="empty">The anomaly engine only learns from live detections. The live overlay is off, so there is no baseline for this camera — nothing is estimated from replay.</div>`
       : base ? `<div class="kv"><div><label>Mean</label><span>${Number(base.mean).toFixed(1)}</span></div><div><label>Std dev</label><span>${Number(base.std).toFixed(1)}</span></div><div><label>Samples</label><span>${base.samples}</span></div><div><label>Flag at</label><span>|z| ≥ ${a.z_threshold}</span></div></div>`
       : `<div class="empty">Warming up — needs ${a.min_samples} live samples before it can flag anything.</div>`}
@@ -856,6 +961,7 @@ function closeByo() { $("byo-modal").classList.add("is-hidden"); }
 /* ------------------------------------------------------------------ navigation */
 
 function goBack() {
+  if (document.body.classList.contains("feed-expanded")) return setExpanded(false);
   if (!$("byo-modal").classList.contains("is-hidden")) return closeByo();
   if (!$("rules-drawer").classList.contains("is-hidden")) return closeDrawer();
   if (state.rightView === "radar") {
@@ -882,7 +988,7 @@ function bind() {
     state.classFilter = v;
     paintMap();
     if (state.rightView === "search") runSearch(state.lastQuery);
-    if (state.rightView === "camera" && $("right-body").querySelector('.tabs .is-on')?.dataset.tab === "time") renderTimePane();
+    if (state.rightView === "camera" && $("right-body").querySelector('.tabs .is-on')?.dataset.tab === "history") renderHistoryPane();
   });
   seg("window-seg", "window", (v) => { state.searchWindow = v; if (state.rightView === "search") runSearch(state.lastQuery); });
   seg("mode-seg", "mode", (v) => { state.searchMode = v; paintMap(); if (state.rightView === "search") runSearch(state.lastQuery); });

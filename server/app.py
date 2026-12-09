@@ -177,7 +177,7 @@ def camera_frame(
     if not selection:
         raise HTTPException(404, f"no cached frame for camera {camera_id}")
     data = selection.data
-    badge = "LIVE" if selection.source == "live" else "ARCHIVE"
+    badge = "LIVE" if selection.source in ("live", "snapshot") else "ARCHIVE"
     public = state.camera_public(cam)
     if annotate:
         snap = state.snapshot(cam["cluster"])
@@ -212,6 +212,7 @@ def camera_frame(
         "X-Frame-Index": str(selection.index),
         "X-Frame-Count": str(selection.count),
         "X-Frame-Age-S": "" if selection.age_s is None else str(selection.age_s),
+        "X-Frame-Fetched-At": "" if selection.fetched_at is None else str(selection.fetched_at),
         "X-Frame-Width": str(selection.width),
         "X-Frame-Height": str(selection.height),
     }

@@ -40,6 +40,14 @@ class FrameSelection:
 _DIM_CACHE: dict[tuple[str, float], tuple[int, int]] = {}
 
 
+def jpeg_size(data: bytes) -> tuple[int, int]:
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            return img.size
+    except Exception:  # noqa: BLE001
+        return (0, 0)
+
+
 def _dims(path: Path) -> tuple[int, int]:
     stat = path.stat()
     key = (str(path), stat.st_mtime)
@@ -135,6 +143,7 @@ def select_frame(
         age_s=age,
         width=width,
         height=height,
+        fetched_at=path.stat().st_mtime,
     )
 
 

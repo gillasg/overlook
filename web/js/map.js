@@ -57,6 +57,9 @@ async function loadBaseStyle() {
     delete style.fog;
     for (const layer of style.layers) {
       if (layer.id === "background") layer.paint = { "background-color": BG };
+      if (layer.id === "building") {
+        layer.paint = { "fill-color": "#0d1219", "fill-outline-color": "rgba(120,150,180,0.20)", "fill-antialias": true };
+      }
       if (layer.type === "raster") layer.paint = { ...(layer.paint || {}), "raster-fade-duration": 0 };
       // Keep only place and road names; drop POI/oneway clutter.
       if (layer.type === "symbol" && !/^place_|highway_name/.test(layer.id)) {
@@ -99,6 +102,7 @@ export class RadarMap {
       pitch: 0,
       bearing: 0,
       attributionControl: false,
+      antialias: true,
       maxPitch: 70,
       fadeDuration: 0,
       renderWorldCopies: false,
@@ -124,19 +128,25 @@ export class RadarMap {
     }
     const add = (layer, before = firstSymbol) => map.addLayer(layer, before);
 
-    // 3D buildings: only when the vector basemap is present, faded in past z15.
+    // 3D buildings (restored from the pre-4b02acf look): height-ramped slate
+    // extrusions, crisp from z14, only when the vector basemap is present.
     if (map.getSource("openmaptiles")) {
       add({
         id: "ov-buildings",
         type: "fill-extrusion",
         source: "openmaptiles",
         "source-layer": "building",
-        minzoom: 14.5,
+        minzoom: 14,
+        filter: ["!", ["has", "hide_3d"]],
         paint: {
-          "fill-extrusion-color": "#161b25",
+          "fill-extrusion-color": [
+            "interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8],
+            0, "#18202e", 40, "#22344a", 120, "#2c465f", 300, "#38597a",
+          ],
           "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, 0, 15.5, 0.85],
+          "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.35, 15, 0.92],
+          "fill-extrusion-vertical-gradient": true,
         },
       });
     }
@@ -301,6 +311,15 @@ export class RadarMap {
 
   refreshCameras() {
     if (!this.ready) return;
+    // Skip the GeoJSON rebuild when nothing visible changed (matters in
+    // 1000-camera catalogue cities polled every second).
+    const sig = [
+      this.cameras.length, this.selectedId || "", this.showOffline ? 1 : 0,
+      this.cameras.map((c) => `${c.id}:${c.status || ""}`).join(","),
+      [...this.activity.entries()].map(([k, v]) => `${k}=${v}`).join(","),
+    ].join("|");
+    if (sig === this._camSig) return;
+    this._camSig = sig;
     const points = [];
     const fovs = [];
     for (const cam of this.cameras) {

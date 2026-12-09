@@ -8,7 +8,17 @@ import math
 import threading
 import time
 
-from envutil import env_flag
+from envutil import env, env_flag
+from ingest.global_cameras import (
+    SNAPSHOT_FRESH_WINDOW_S,
+    SNAPSHOT_MIN_INTERVAL_S,
+    fetch_catalog,
+    fetch_snapshot,
+    load_catalog_cache,
+    save_catalog_cache,
+    snapshot_url,
+    source_link_for,
+)
 from ingest.sources import ROOT, STATUS_PATH, TRACKS_PATH, load_config
 from pipeline.reid_graph import build_trajectories, link_live_tracks
 
@@ -19,6 +29,7 @@ from .search import filter_results, live_class_matches, parse_nl_query, search_h
 from .views import with_status
 
 SEARCH_INDEX_PATH = ROOT / "data" / "tracks" / "search_index.json"
+LIVE_STATUS_WINDOW_S = 30.0
 EARTH_R = 6371008.8
 
 
@@ -78,6 +89,15 @@ class RadarState:
         self._trends: dict[str, list[int]] = {}
         self.live = LiveDotTracker()
         self.anomalies = AnomalyMonitor()
+        self._global_ids: set[str] = set()
+        self.catalog_fetched_at: float | None = None
+        self.catalog_error: str | None = None
+        self._catalog_lock = threading.Lock()
+        self._catalog_stop = threading.Event()
+        self._catalog_thread: threading.Thread | None = None
+        self._snap_cache: dict[str, dict] = {}
+        self._snap_failures: dict[str, float] = {}
+        self._snap_lock = threading.Lock()
 
     # ------------------------------------------------------------------ loading
     def load(self) -> None:
@@ -153,10 +173,22 @@ class RadarState:
             cam["status_error"] = st.get("last_error")
 
         for cam in self.cameras.values():
+            sample_files = frames.camera_sample_frames(cam["id"])
             cam["frame_available"] = bool(
-                frames.camera_sample_frames(cam["id"])
-                or frames.camera_crop_frames(cam["id"], self.tracks)
+                sample_files or frames.camera_crop_frames(cam["id"], self.tracks)
             )
+            cam["last_sample_at"] = (
+                max((p.stat().st_mtime for p in sample_files), default=None) if sample_files else None
+            )
+            cam.setdefault("last_snapshot_at", None)
+
+        if self._global_catalog_enabled():
+            cached = load_catalog_cache()
+            if cached:
+                try:
+                    self._apply_catalog(cached)
+                except Exception as exc:  # noqa: BLE001
+                    self.catalog_error = str(exc)[:300]
 
         self._trends = self._build_trends()
         self.epoch = time.time()
@@ -178,7 +210,91 @@ class RadarState:
             trends[cam_id] = [len(b) for b in bins]
         return trends
 
+    # ---------------------------------------------------------- global catalog
+    def _global_catalog_enabled(self) -> bool:
+        """Global snapshot catalogue on by default; off under OVERLOOK_LIVE=0.
+
+        Tests set OVERLOOK_LIVE=0, which keeps pytest fully offline. Production
+        (the systemd unit) sets neither variable, so the globe lights up.
+        OVERLOOK_GLOBAL_CATALOG explicitly wins when set.
+        """
+        raw = env("GLOBAL_CATALOG")
+        if raw is not None:
+            return raw.strip().lower() not in ("0", "false", "off", "no", "")
+        return env_flag("LIVE", default=True)
+
+    def _snapshot_fetch_enabled(self) -> bool:
+        raw = env("SNAPSHOT_FETCH")
+        if raw is not None:
+            return raw.strip().lower() not in ("0", "false", "off", "no", "")
+        return env_flag("LIVE", default=True)
+
+    def _apply_catalog(self, payload: dict) -> None:
+        with self._catalog_lock:
+            for cid in list(self._global_ids):
+                self.cameras.pop(cid, None)
+            for meta in payload.get("clusters") or []:
+                self.cluster_meta.pop(meta["id"], None)
+            new_ids: set[str] = set()
+            for cam in payload.get("cameras") or []:
+                cid = cam["id"]
+                if cid in self.cameras:
+                    continue
+                cam.setdefault("last_snapshot_at", None)
+                cam.setdefault("last_sample_at", None)
+                self.cameras[cid] = cam
+                new_ids.add(cid)
+            self._global_ids = new_ids
+            for meta in payload.get("clusters") or []:
+                self.cluster_meta[meta["id"]] = meta
+            counts: dict[str, int] = {}
+            for cam in self.cameras.values():
+                counts[cam["cluster"]] = counts.get(cam["cluster"], 0) + 1
+            for meta in self.cluster_meta.values():
+                meta["camera_count"] = counts.get(meta["id"], meta.get("camera_count", 0))
+            self.catalog_fetched_at = payload.get("fetched_at")
+            self.catalog_error = None
+
+    def _catalog_refresh_loop(self) -> None:
+        while not self._catalog_stop.is_set():
+            try:
+                payload = fetch_catalog()
+                if payload.get("cameras"):
+                    self._apply_catalog(payload)
+                    try:
+                        save_catalog_cache(payload)
+                    except Exception:  # noqa: BLE001
+                        pass
+            except Exception as exc:  # noqa: BLE001
+                self.catalog_error = str(exc)[:300]
+            self._catalog_stop.wait(3600)
+
+    def start_global_catalog(self) -> None:
+        if not self._global_catalog_enabled() or self._catalog_thread is not None:
+            return
+        self._catalog_thread = threading.Thread(
+            target=self._catalog_refresh_loop, daemon=True, name="global-catalog"
+        )
+        self._catalog_thread.start()
+
+    def stop_global_catalog(self) -> None:
+        self._catalog_stop.set()
+
+    def catalog_health(self) -> dict:
+        fresh = bool(
+            self.catalog_fetched_at
+            and time.time() - float(self.catalog_fetched_at) <= 7200
+        )
+        return {
+            "enabled": self._global_catalog_enabled(),
+            "cameras": len(self._global_ids),
+            "fetched_at": self.catalog_fetched_at,
+            "fresh": fresh,
+            "error": self.catalog_error,
+        }
+
     def start_live(self) -> None:
+        self.start_global_catalog()
         if not env_flag("LIVE", default=True):
             return
         self.live.start()
@@ -186,6 +302,7 @@ class RadarState:
             self.anomalies.start(self.live, self.cameras)
 
     def stop_live(self) -> None:
+        self.stop_global_catalog()
         self.anomalies.stop()
         self.live.stop()
 
@@ -304,58 +421,137 @@ class RadarState:
         }
 
     # ------------------------------------------------------------------ cameras
+    def _snapshot_entry(self, camera_id: str) -> dict | None:
+        with self._snap_lock:
+            entry = self._snap_cache.get(camera_id)
+            return dict(entry) if entry else None
+
     def camera_public(self, cam: dict) -> dict:
-        live = self.live.has_frame(cam["id"])
-        frame = self.live.latest_frame(cam["id"]) if live else None
+        now = time.time()
+        overlay_live = self.live.has_frame(cam["id"])
+        frame = self.live.latest_frame(cam["id"]) if overlay_live else None
+        source = cam.get("source") or {}
+        kind = source.get("kind")
+        snap_entry = self._snapshot_entry(cam["id"])
+        snap_fresh_window = SNAPSHOT_FRESH_WINDOW_S.get(kind or "")
+        snap_age = (
+            round(max(0.0, now - float(snap_entry["fetched_at"])), 1)
+            if snap_entry and snap_fresh_window
+            else None
+        )
+        snap_live = bool(
+            snap_entry
+            and snap_age is not None
+            and snap_age <= snap_fresh_window
+            and self._snapshot_fetch_enabled()
+        )
+        live = bool(overlay_live or snap_live)
+        catalog_fresh = bool(
+            self.catalog_fetched_at and now - float(self.catalog_fetched_at) <= 7200
+        )
+        snapshot_only = bool(
+            source.get("snapshot_only")
+            or cam.get("id") in self._global_ids
+            or kind == "nyc_dot_jpeg"
+        )
+        snapshot_feed_live = bool(
+            snapshot_only
+            and source.get("verified_live")
+            and self._snapshot_fetch_enabled()
+            and (
+                catalog_fresh
+                or kind == "nyc_dot_jpeg"
+                or cam.get("id") in self._global_ids
+            )
+        )
+        last_available_at = (
+            cam.get("last_snapshot_at")
+            or (snap_entry or {}).get("fetched_at")
+            or cam.get("last_sample_at")
+        )
+        if frame and frame.get("fetched_at"):
+            last_available_at = max(
+                [t for t in (last_available_at, float(frame["fetched_at"])) if t] or [None]
+            )
+        last_frame_age_s = (
+            round(max(0.0, now - float(frame["fetched_at"])), 1)
+            if frame
+            else (
+                snap_age
+                if snap_age is not None
+                else (
+                    round(max(0.0, now - float(last_available_at)), 1)
+                    if last_available_at
+                    else cam.get("last_frame_age_s")
+                )
+            )
+        )
+        label, url = source_link_for(source, cam)
+        meta = self.cluster_meta.get(cam["cluster"], {})
+        if overlay_live:
+            provenance = "live overlay frame"
+        elif snap_live:
+            provenance = "live snapshot fetched on demand"
+        elif snapshot_only and snapshot_feed_live:
+            provenance = "live snapshot feed — frame fetched when opened"
+        elif source.get("verified_live"):
+            provenance = "verified live feed, archive sample in this build"
+        else:
+            provenance = "archive only"
+        live_window = (
+            snap_fresh_window if (snap_live and not overlay_live) else LIVE_STATUS_WINDOW_S
+        )
         public = {
             "id": cam["id"],
             "name": cam["name"],
             "operator": cam["operator"],
             "cluster": cam["cluster"],
-            "cluster_name": cam.get("cluster_name"),
-            "city": cam.get("city"),
+            "cluster_name": cam.get("cluster_name") or meta.get("name"),
+            "city": cam.get("city") or meta.get("city"),
             "lat": cam["lat"],
             "lon": cam["lon"],
             "heading_deg": cam["heading_deg"],
             "fov_deg": cam["fov_deg"],
             "fov_polygon": cam["camera_fov_polygon"],
-            "source_kind": cam["source"]["kind"],
-            "feed_verified_live": bool(cam["source"].get("verified_live")),
-            "provenance": (
-                "live overlay frame"
-                if live
-                else (
-                    "verified live feed, archive sample in this build"
-                    if cam["source"].get("verified_live")
-                    else "archive only"
-                )
-            ),
+            "source_kind": kind,
+            "source_label": label,
+            "source_url": url,
+            "snapshot_only": snapshot_only,
+            "snapshot_feed_live": snapshot_feed_live,
+            "feed_verified_live": bool(source.get("verified_live")),
+            "provenance": provenance,
             "tier": cam.get("tier"),
             "resolution": cam.get("resolution"),
             "fps": cam.get("fps"),
             "online": cam.get("online", True),
-            "last_frame_age_s": (
-                round(max(0.0, time.time() - float(frame["fetched_at"])), 1)
-                if frame
-                else cam.get("last_frame_age_s")
-            ),
-            "latency_ms": (frame or {}).get("latency_ms") or cam.get("latency_ms"),
+            "last_frame_age_s": last_frame_age_s,
+            "last_available_at": last_available_at,
+            "live_fresh_window_s": live_window,
+            "latency_ms": (frame or (snap_entry or {})).get("latency_ms") or cam.get("latency_ms"),
             "frames_seen": cam.get("frames_seen", 0),
             "calibration": cam.get("calibration", {}),
-            "homography_verified": cam.get("homography", {}).get("verified", False),
+            "homography_verified": (cam.get("homography") or {}).get("verified", False),
             "live": live,
+            "live_overlay": overlay_live,
             "feed_state": "LIVE" if live else "ARCHIVE",
-            "frame_available": bool(live or cam.get("frame_available")),
+            "frame_available": bool(live or snap_entry or cam.get("frame_available")),
         }
-        return with_status(public)
+        public = with_status(public)
+        if public["status"] == "live" and not public["live"]:
+            public["feed_state"] = "LIVE"
+        return public
 
     def clusters_public(self) -> list[dict]:
+        counts: dict[str, int] = {}
+        for cam in self.cameras.values():
+            counts[cam["cluster"]] = counts.get(cam["cluster"], 0) + 1
         out = []
         for name, meta in self.cluster_meta.items():
             stats = self.replay.get("clusters", {}).get(name, {})
             out.append(
                 {
                     **meta,
+                    "camera_count": counts.get(name, meta.get("camera_count", 0)),
                     "track_count": stats.get("track_count", len([t for t in self.tracks if t["cluster"] == name])),
                     "entity_count": stats.get(
                         "entity_count", len({t["entity_id"] for t in self.tracks if t["cluster"] == name})
@@ -364,8 +560,72 @@ class RadarState:
             )
         return out
 
+    def _snapshot_selection(self, cam: dict) -> frames.FrameSelection | None:
+        """Fresh on-demand snapshot for a camera, from cache or one upstream fetch."""
+        source = cam.get("source") or {}
+        kind = source.get("kind") or ""
+        if not snapshot_url(source):
+            return None
+        now = time.time()
+        min_interval = SNAPSHOT_MIN_INTERVAL_S.get(kind, 30.0)
+        with self._snap_lock:
+            entry = self._snap_cache.get(cam["id"])
+            failed_at = self._snap_failures.get(cam["id"], 0.0)
+        if entry and now - float(entry["fetched_at"]) < min_interval:
+            return self._entry_selection(cam["id"], entry)
+        if not self._snapshot_fetch_enabled():
+            return self._entry_selection(cam["id"], entry) if entry else None
+        if now - failed_at < 30.0:
+            return self._entry_selection(cam["id"], entry) if entry else None
+        started = time.time()
+        try:
+            data = fetch_snapshot(source)
+        except Exception:  # noqa: BLE001 - fall back to cache/sample, recorded honestly
+            with self._snap_lock:
+                self._snap_failures[cam["id"]] = time.time()
+            return self._entry_selection(cam["id"], entry) if entry else None
+        fetched_at = time.time()
+        width, height = frames.jpeg_size(data)
+        latency_ms = round((fetched_at - started) * 1000, 1)
+        entry = {
+            "jpeg": data,
+            "fetched_at": fetched_at,
+            "width": width,
+            "height": height,
+            "latency_ms": latency_ms,
+        }
+        with self._snap_lock:
+            self._snap_cache[cam["id"]] = entry
+            self._snap_failures.pop(cam["id"], None)
+            while len(self._snap_cache) > 32:
+                oldest = min(self._snap_cache, key=lambda k: self._snap_cache[k]["fetched_at"])
+                del self._snap_cache[oldest]
+        cam["last_snapshot_at"] = fetched_at
+        cam["frames_seen"] = int(cam.get("frames_seen") or 0) + 1
+        return self._entry_selection(cam["id"], entry)
+
+    def _entry_selection(self, camera_id: str, entry: dict) -> frames.FrameSelection:
+        return frames.FrameSelection(
+            data=entry["jpeg"],
+            source="snapshot",
+            path=None,
+            index=0,
+            count=1,
+            age_s=round(max(0.0, time.time() - float(entry["fetched_at"])), 1),
+            width=int(entry.get("width") or 0),
+            height=int(entry.get("height") or 0),
+            fetched_at=float(entry["fetched_at"]),
+        )
+
     def frame_for(self, camera_id: str, index: int | None = None) -> frames.FrameSelection | None:
         live = self.live.latest_frame(camera_id) if self.live.has_frame(camera_id) else None
+        if live and index is None:
+            return frames.select_frame(camera_id, self.tracks, live_frame=live, index=index)
+        cam = self.cameras.get(camera_id)
+        if cam and index is None:
+            selection = self._snapshot_selection(cam)
+            if selection:
+                return selection
         return frames.select_frame(camera_id, self.tracks, live_frame=live, index=index)
 
     def frame_public(self, camera_id: str, index: int | None = None) -> dict | None:
@@ -373,10 +633,13 @@ class RadarState:
         if not selection:
             return None
         suffix = f"?index={selection.index}"
+        cam = self.cameras.get(camera_id, {})
         return {
             "url": f"/api/cameras/{camera_id}/frame{suffix}",
             "source": selection.source,
-            "badge": "LIVE" if selection.source == "live" else "ARCHIVE",
+            "badge": "LIVE" if selection.source in ("live", "snapshot") else "ARCHIVE",
+            "fetched_at": selection.fetched_at,
+            "last_available_at": selection.fetched_at or cam.get("last_snapshot_at") or cam.get("last_sample_at"),
             "index": selection.index,
             "count": selection.count,
             "age_s": selection.age_s,
@@ -429,6 +692,7 @@ class RadarState:
                 "fps": public.get("fps"),
                 "latency_ms": public.get("latency_ms"),
                 "last_frame_age_s": public.get("last_frame_age_s"),
+                "last_available_at": public.get("last_available_at"),
                 "frame_source": selection.source if selection else None,
                 "frame_index": selection.index if selection else None,
                 "frame_count": selection.count if selection else 0,
@@ -810,6 +1074,7 @@ class RadarState:
             "clusters": len(self.cluster_meta),
             "search_index": SEARCH_INDEX_PATH.exists(),
             "live": self.live.health(),
+            "global_catalog": self.catalog_health(),
             "anomalies": self.anomalies.snapshot(None)["enabled"],
             "replay_loaded_at": self.loaded_at,
             "uptime_s": round(time.time() - self.loaded_at, 1),

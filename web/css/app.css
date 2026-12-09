@@ -53,6 +53,12 @@ kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line-
 .crumbs button:hover { background: var(--raise); color: var(--text); }
 .crumbs button.is-current { color: var(--text); }
 .crumbs .sep { color: var(--faint); }
+.crumb-select {
+  max-width: 210px; height: 28px; padding: 0 6px; background: var(--raise); color: var(--text);
+  border: 1px solid var(--line-strong); border-radius: 6px; font-size: 12.5px; cursor: pointer;
+}
+.crumb-select:hover { border-color: rgba(255, 255, 255, 0.22); }
+.crumb-select.is-current { border-color: var(--accent); font-weight: 500; }
 .search {
   flex: 1; max-width: 640px; margin-left: auto; display: flex; align-items: center; gap: 8px;
   height: 36px; padding: 0 6px 0 10px; background: var(--raise); border: 1px solid var(--line-strong); border-radius: 8px;
@@ -162,10 +168,21 @@ body[data-level="1"] .left { bottom: auto; max-height: calc(100vh - var(--top) -
 .feed canvas { pointer-events: none; }
 .feed-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); font-size: 12px; }
 .feed-foot {
-  position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center;
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px;
   padding: 6px 9px; font: 11px var(--mono); color: #c7ccd6; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
 }
 .feed-foot .check { color: #c7ccd6; font: 11px var(--sans); }
+.feed-foot-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.feed-foot-right { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+#feed-source-link { color: #fff; font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.45); }
+#feed-source-link:hover { border-bottom-color: #fff; }
+.feed-expand { background: rgba(11, 13, 18, 0.72); }
+body.feed-expanded .right {
+  left: 50%; right: auto; transform: translateX(-50%); width: min(1180px, 94vw);
+  top: calc(var(--top) + 12px); bottom: calc(var(--status) + 12px);
+}
+body.feed-expanded .feed { margin-top: 2px; }
+.show-all-row { display: flex; justify-content: center; padding: 8px 0 2px; }
 
 .tabs { display: flex; gap: 2px; margin: 12px 0 4px; border-bottom: 1px solid var(--line); }
 .tabs button { background: none; border: 0; padding: 7px 10px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 12.5px; }

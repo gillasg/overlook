@@ -90,7 +90,8 @@ def test_index_template_contract(client):
     for el_id in [
         "map", "crumbs", "search-form", "search-input", "scope-seg", "class-seg", "window-seg", "mode-seg",
         "btn-anomaly", "btn-rules", "btn-add-cam", "left-card", "right-card", "tpl-camera", "feed-img",
-        "feed-canvas", "feed-overlay", "pane-time", "pane-rules", "pane-pulse", "rules-drawer", "byo-modal",
+        "feed-canvas", "feed-overlay", "feed-expand", "feed-source-link", "pane-info", "pane-history",
+        "history-time", "history-rules", "history-pulse", "rules-drawer", "byo-modal",
         "show-offline",
     ]:
         assert f'id="{el_id}"' in html, el_id

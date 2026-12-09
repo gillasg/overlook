@@ -1,6 +1,6 @@
 # Overlook Feed Registry — Live Probe Log
 
-**Last probe:** 2026-12-08 (15:45–16:20 UTC)
+**Last probes:** 2026-12-08 (15:45–16:20 UTC, HLS clusters) and 2026-12-09 (global snapshot catalogue: Finland Fintraffic, Hong Kong TD, TfNSW Sydney)
 **Machine:** workspace VPS, direct egress `169.58.173.247`.
 **Rule:** a camera enters `config/clusters.json` only after a real probe. Still images must
 change, HLS playlists must decode to moving video, and coordinates must come from the
@@ -67,6 +67,37 @@ the same interchange; they stay listed separately because they are independent f
 |---|---|---|---|---|
 | `times_square` (DOT) | 14 | `webcams.nyctmc.org` keyless JPEG | 352×240, ~1 fps, hash changes | hand-calibrated heading, `pose-derived`, `verified: false` |
 
+## Accepted: global snapshot catalogue (keyless, on-demand)
+
+Loaded by `ingest/global_cameras.py` on startup from the on-disk cache
+(`data/global_catalog.json`, gitignored), refreshed hourly in a background
+thread. Metadata only is cached; each JPEG is fetched when a viewer opens
+that camera and served for one request (max 32 held in memory). Verified
+2026-12-09 against the live endpoints below: every source returned HTTP 200
+metadata and real JPEG bytes (`\xff\xd8` magic).
+
+| Cluster | Cameras | Source | Cadence | Notes |
+|---|---|---|---|---|
+| `finland_helsinki` / `finland_tampere` / `finland_turku` / `finland_oulu` | 811 stations total (248 / 216 / 57 / 290 by nearest city) | `tie.digitraffic.fi/api/weathercam/v1/stations` + `weathercam.digitraffic.fi/{preset}.jpg` | ~5 min | First preset per station; Fintraffic Finland |
+| `hong_kong` | 1013 | `static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml` + per-camera `tdcctv.data.one.gov.hk/{key}.JPG` | ~1–2 min | Hong Kong TD; lat/lon + district in inventory |
+| `sydney` | 253 | `data.livetraffic.com/cameras/traffic-cam.json` + per-camera `webcams.transport.nsw.gov.au/...jpeg` | ~1–2 min | TfNSW; GeoJSON `href` is the image URL (needs the Live Traffic referer) |
+
+These are snapshot feeds, not video: the globe badge is LIVE only while a
+fetched frame is inside the operator-cadence window, and the camera panel
+shows the exact `Last available` time when it is not. Snapshot cameras carry
+no pose/homography claim (`heading` only where the operator publishes a
+direction, e.g. TfNSW).
+
+## Accepted: on-demand snapshot frames for existing clusters
+
+NYC DOT cameras (`image_url`) and Caltrans cameras (5 s `static_url` JPEG)
+previously returned 404 from `/api/cameras/{id}/frame` unless a sample file
+existed on disk — 21 of 30 such cameras had none. The frame endpoint now
+fetches the real live JPEG on demand (cached per camera at the operator
+cadence, negative-cached 30 s on failure) and falls back to samples. YouTube
+cameras are unchanged: no snapshot URL exists, samples only, never fetched
+direct from a datacenter IP.
+
 ## Rejected sources (probed, exact reason)
 
 | Source | Probe | Why it was rejected |
@@ -80,12 +111,16 @@ the same interchange; they stay listed separately because they are independent f
 | **TxDOT DriveTexas** | `drivetexas.org` → connection reset by peer | WAF drops the VPS; no keyless API. |
 | **MassDOT** | `mass511.com/api/cameras` → 200 HTML | SPA shell, not JSON; needs a key/portal token. |
 | **UK National Highways** | `trafficengland.com/api/cameras` and `/api/webcams` → 404 HTML | No keyless public camera API. |
-| **Hong Kong TD** | `tdcctv.data.one.gov.hk/` → 403 redirect; guessed JPEG paths → 404 | No discoverable keyless inventory from the VPS. |
 | **Taiwan MOTC (TDX)** | `tdx.transportdata.tw/.../City/Taipei` → 200 JSON with lat/lon and player URLs | Real metadata, but `hls.bote.gov.taipei` timed out from the VPS, so no stream could be verified. |
 | **DriveBC (British Columbia)** | `www.drivebc.ca/api/webcams` → 200, 1,073 cameras with lat/lon/orientation | `update_period_mean` ≈ 853 s (14 min) and JPEG only. Too stale to badge LIVE. |
-| **Finland Digitraffic** | `tie.digitraffic.fi/api/weathercam/v1/stations` → 200, 806 stations with lat/lon | JPEG stills refresh every ~5 min (verified unchanged over 60 s). Good open data, wrong cadence. |
 | **Germany Autobahn** | `verkehr.autobahn.de/o/autobahn/A1|A3|A9/services/webcam` → 200 `{"webcam":[]}` | No cameras published for the probed roads. |
-| **NSW Live Traffic** | `livetraffic.com/api/cameras` → 404 `NO_MATCHING_ACTION` | Unknown action; no keyless documented endpoint. |
+
+Previously rejected, now accepted after a discoverable keyless inventory was
+found (see "global snapshot catalogue" above): **Finland Digitraffic**
+(earlier rejected in the 2026-12-08 probe for its ~5 min cadence; now badged
+honestly as a snapshot feed), **Hong Kong TD** (the DATA.GOV.HK XML inventory
+was not tried in that probe), and **NSW Live Traffic**
+(`data.livetraffic.com/cameras/traffic-cam.json`, not the 404 `livetraffic.com/api/*` actions).
 | **NZTA Journeys** | `journeys.nzta.govt.nz/api/cameras` → 400 “API only accepts JSON requests” | Endpoint rejects the documented GET shape; no keyless stream found. |
 | **Iceland Road Administration** | `road.is/api/*` → 200 HTML | Next.js SPA; no keyless camera API found. |
 | **Caltrans D01–D09** | `cwwp2.dot.ca.gov/data/d01..d09/...` → HTTP 500 | District JSON layer broken at probe time. |

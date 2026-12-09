@@ -60,8 +60,12 @@ Use the `OVERLOOK_` prefix. Legacy `SAMARITAN_` variables stay a silent fallback
 - `config/` is the single source of truth for camera geometry. Regenerate with
   `tools/build_cluster_config.py`; do not hand-edit derived FOV polygons. New feeds go in
   the builder's verified registry *and* `docs/feed-registry.md`.
-- `ingest/` owns all network access. Pipeline and server must not fetch feeds.
-  `ingest/hls.py` is the only HLS segment reader; `ingest/caltrans.py` owns DOT probing.
+- `ingest/` owns all network access. Pipeline and server must not fetch feeds
+  (the one exception is the frame proxy calling `ingest.global_cameras.fetch_snapshot`
+  for a single on-demand JPEG when a viewer opens a camera).
+  `ingest/hls.py` is the only HLS segment reader; `ingest/caltrans.py` owns DOT probing;
+  `ingest/global_cameras.py` owns the keyless Finland/Hong Kong/Sydney snapshot
+  catalogue (metadata cached hourly, snapshots fetched on demand).
 - `pipeline/` is importable without FastAPI or a browser. `appearance.py` owns embedders,
   `reid_graph.py` owns trajectories, `text_search.py` owns query parsing/ranking,
   `anomaly.py` owns rolling baselines.
