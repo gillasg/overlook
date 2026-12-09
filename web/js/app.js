@@ -297,31 +297,41 @@ async function openCity(id) {
   }
   setLevel(2);
   $("left-title").textContent = meta ? String(meta.name).split(" / ")[0] : id;
-  $("left-sub").textContent = "loading…";
-  $("left-body").innerHTML = "";
+  // Determinate loading cue (known catalogue size) + skeleton rows, so a
+  // 1,000-camera city never looks frozen while its payloads are in flight.
+  $("left-sub").textContent = meta?.camera_count ? `${meta.camera_count} cameras · loading…` : "loading…";
+  $("left-body").innerHTML = `<div class="skel-row"></div>`.repeat(6);
   try {
-    const [cluster, snap, crowd, traj, anomalies] = await Promise.all([
-      api.cluster(id),
-      api.tracks(id),
-      api.crowd(id).catch(() => null),
-      api.trajectories(id).catch(() => null),
-      api.anomalies(id).catch(() => null),
-    ]);
+    const [cluster, snap] = await Promise.all([api.cluster(id), api.tracks(id)]);
     if (token !== state.loadToken) return;
     state.clusterMeta = { ...meta, ...cluster };
     state.cameras = cluster.cameras || [];
     state.cameraById = new Map(state.cameras.map((c) => [c.id, c]));
-    state.crowdByCam = new Map((crowd?.cameras || []).map((r) => [r.camera_id, r]));
-    state.trajectories = traj?.trajectories || snap.trajectories || [];
-    state.anomalies = anomalies;
+    state.crowdByCam = new Map();
+    state.trajectories = snap.trajectories || [];
     if (!meta) radar.flyCluster(state.clusterMeta);
     applySnapshot(snap);
     renderCameraList();
     renderCrumbs();
     socket.connect(id);
-    if (state.radarOn) openRadar();
-    else if (state.lastQuery && state.scope === "city") runSearch(state.lastQuery);
     document.body.dataset.clusterReady = id;
+    // Secondary payloads (crowd sparklines, trajectories, anomalies) enrich
+    // the list but must not hold up first paint — in big catalogues they are
+    // the slowest leg and left the list blank at "loading…" for seconds.
+    Promise.all([
+      api.crowd(id).catch(() => null),
+      api.trajectories(id).catch(() => null),
+      api.anomalies(id).catch(() => null),
+    ]).then(([crowd, traj, anomalies]) => {
+      if (token !== state.loadToken) return;
+      state.crowdByCam = new Map((crowd?.cameras || []).map((r) => [r.camera_id, r]));
+      if (traj?.trajectories) state.trajectories = traj.trajectories;
+      state.anomalies = anomalies;
+      paintMap();
+      renderCameraList();
+      if (state.radarOn) openRadar();
+      else if (state.lastQuery && state.scope === "city") runSearch(state.lastQuery);
+    });
   } catch (err) {
     $("left-sub").textContent = "failed to load";
     $("left-body").innerHTML = `<div class="empty">Could not load this city: ${escapeHtml(err.message)}</div>`;

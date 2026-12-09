@@ -67,6 +67,23 @@ def test_store_roundtrip_search_and_provenance(tmp_path):
     store.close()
 
 
+def test_latest_by_track_prefers_embedded_row_over_detector_only(tmp_path):
+    """A detector-only follow-up frame must not shadow the embedded detection."""
+    store = TrackEventStore(tmp_path / "events.db")
+    store.record(_event(track_id=1, ts=100.0), provenance="real")
+    store.record(
+        _event(track_id=1, ts=101.0, siglip_vec=None, dino_vec=None),
+        provenance="detector-only",
+    )
+    latest = store.latest_by_track()
+    assert len(latest) == 1
+    assert latest[0]["provenance"] == "real"
+    assert latest[0]["siglip_vec"] is not None
+    assert latest[0]["dino_vec"] is not None
+    assert latest[0]["pose"] is not None and len(latest[0]["pose"]) == 17
+    store.close()
+
+
 def test_live_ingest_projects_pose_and_labels_mock(monkeypatch):
     """Pose detections -> TrackEvent -> store + snapshot, provenance=mock."""
     monkeypatch.setenv("OVERLOOK_FOUR_MODEL_LIVE", "1")

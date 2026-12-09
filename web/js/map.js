@@ -77,6 +77,7 @@ async function loadBaseStyle() {
 export class RadarMap {
   constructor(container, callbacks = {}) {
     this.container = container;
+    this.el = typeof container === "string" ? document.getElementById(container) : container;
     this.callbacks = callbacks;
     this.ready = false;
     this.cameras = [];
@@ -88,7 +89,20 @@ export class RadarMap {
     this.showOffline = false;
     this.lastFrame = 0;
     this.basemap = "loading";
+    this._setMapLoading(true);
     this.init();
+  }
+
+  // Tile-loading cue: at city zoom the fresh tiles take seconds to arrive and
+  // the canvas would otherwise sit on the plain dark background looking
+  // broken. Show a small pill until MapLibre goes idle (with a timed
+  // fallback so a stuck tile load never leaves it up forever).
+  _setMapLoading(on) {
+    clearTimeout(this._loadingTimer);
+    this.el?.classList.toggle("is-loading", !!on);
+    if (on) {
+      this._loadingTimer = setTimeout(() => this._setMapLoading(false), 6000);
+    }
   }
 
   async init() {
@@ -108,6 +122,7 @@ export class RadarMap {
       renderWorldCopies: false,
     });
     this.map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+    this.map.on("idle", () => this._setMapLoading(false));
     window.__overlookMap = this.map;
     this.map.on("load", () => {
       this.addLayers();
@@ -467,11 +482,13 @@ export class RadarMap {
   }
 
   flyWorld() {
+    this._setMapLoading(true);
     this.map?.flyTo({ center: [-20, 28], zoom: 1.5, pitch: 0, bearing: 0, duration: 1400, essential: true, padding: this.padding() });
   }
 
   flyCluster(meta) {
     if (!meta?.center || !this.map) return;
+    this._setMapLoading(true);
     const freeway = String(meta.id || "").startsWith("caltrans");
     this.map.flyTo({
       center: [meta.center.lon, meta.center.lat],
@@ -486,6 +503,7 @@ export class RadarMap {
   }
 
   flyTo(lat, lon, zoom = 17.2) {
+    this._setMapLoading(true);
     this.map?.flyTo({ center: [lon, lat], zoom, pitch: 50, duration: 1000, essential: true, padding: this.padding() });
   }
 }

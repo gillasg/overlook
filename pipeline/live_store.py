@@ -122,10 +122,20 @@ class TrackEventStore:
         }
 
     def latest_by_track(self, cam_id: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
+        # Latest *embedded* row per track when one exists: later detector-only
+        # follow-up frames of the same track carry no SigLIP/DINO/VLM vectors
+        # and must not shadow the real detection (same dedupe as the GPU
+        # burst search in server/gpu_batch.py).
         sql = """
             SELECT * FROM track_events
             WHERE id IN (
-                SELECT MAX(id) FROM track_events GROUP BY cam_id, track_id
+                SELECT COALESCE(
+                    (SELECT MAX(id) FROM track_events emb
+                     WHERE emb.cam_id = t.cam_id AND emb.track_id = t.track_id
+                       AND emb.siglip_vec_json IS NOT NULL),
+                    MAX(t.id)
+                )
+                FROM track_events t GROUP BY t.cam_id, t.track_id
             )
         """
         params: list[Any] = []
