@@ -164,3 +164,78 @@ nice -n 19 .venv/bin/python -m pytest \
   tests/test_global_cameras.py tests/test_feed_registry.py tests/test_ui_views.py
 # 29 passed
 ```
+
+## Final Region 1 merge — 2026-12-10 (supersedes the pending note above)
+
+Host cascade: MacBook was reachable (load ~1.97) but its Overlook checkout
+is stale at `4b02acf` with no catalogue/shard, so the merge ran on
+**Oracle** (`oracle`, load 5.59/5.28/5.58 at start; Contabo load1m 3.45 was
+not used), `nice -n 19` wrapped, foreground. No service was started.
+
+```bash
+nice -n 19 .venv/bin/python tools/harvest_official_cameras.py \
+  --merge-shards reports/harvest-region1.jsonl
+# rows 10830, valid 10830, invalid 0, added 8026,
+# deduped {id 1844, url 0, location 960} -> 19552, validation_errors []
+nice -n 19 .venv/bin/python tools/harvest_official_cameras.py --validate
+# 19552 rows; VALIDATION OK (schema, unique ids/urls, closed polygons, verified flags)
+```
+
+The 960 location dedupes are 511NY rows already present as `nyc_dot`
+(location + normalised name match, different cluster/kind); the 1,844 id
+dedupes are the Caltrans D10–D12 and DriveBC rows already in the catalogue.
+No URL dedupes were needed.
+
+### Final totals: 11,526 → 19,552 (+8,026 net new)
+
+| Scope | Before | After |
+|---|---:|---:|
+| Global snapshot catalogue (`data/camera_catalog.jsonl`) | 11,526 | **19,552** |
+| Repo total incl. curated clusters (46, unchanged) | 11,572 | **19,598** |
+| Catalogue size | 11,491,718 bytes | 19,057,052 bytes (18.2 MiB) |
+
+Before → after per cluster (only Region 1 clusters move; all Region 2/3 and
+carried clusters are unchanged from the table above):
+
+| Cluster | Before | After | Δ |
+|---|---:|---:|---:|
+| british_columbia | 1,032 | 1,032 | 0 (shard rows deduped by id) |
+| caltrans_d10 / d11 / d12 | 153 / 315 / 369 | same | 0 (shard rows deduped by id) |
+| **colorado** | 0 | **987** | **+987** |
+| **florida** | 0 | **3,669** | **+3,669** |
+| **minnesota** | 0 | **1,515** | **+1,515** |
+| **new_york_511** | 0 | **1,855** | **+1,855** (2,815 shard − 960 location-deduped vs `nyc_dot`) |
+| nyc_dot | 962 | 962 | 0 |
+| all other clusters (FI/HK/NSW/ES/NO/NL/QLD/FR/SG/TW) | — | — | 0 |
+| **Total** | **11,526** | **19,552** | **+8,026** |
+
+By kind, the additions are `fl511_jpeg` 3,669, `ny511_snapshot` 1,855,
+`mn511_snapshot` 1,515 and `cotrip_snapshot` 987.
+
+### Smoothness spot-check at 19,552 (service off — direct function calls)
+
+Same in-process method as the audit above (`read_jsonl`, `validate_rows`,
+catalogue injected into `RadarState`, `OVERLOOK_LIVE=0`; host load ~5.3–5.6,
+so wall-clock numbers are pessimistic). No pagination/bbox endpoint exists
+in the server, so paginated/bbox rows are the equivalent filter+slice scans.
+
+| Path | Median | Range (5 runs) | Notes |
+|---|---:|---:|---|
+| Catalogue JSONL load (`read_jsonl`, 19.1 MB decimal) | 2,166 ms | 1,632–3,203 ms | Startup/merge only |
+| Catalogue validate (`validate_rows`) | 138 ms | 134–148 ms | Offline tooling only |
+| Cluster filter scan (`florida`) | 16 ms | 14–17 ms | 3,669 hits |
+| Paginated query (filter `new_york_511` + page of 100 @ offset 1000 + `camera_public` page) | 18 ms | 17–19 ms | Equivalent in-process scan; no endpoint yet |
+| Bbox scan (Florida box) | 20 ms | 17–22 ms | 3,669 hits |
+| `GET /api/cameras` equivalent (all, unpaginated `camera_public` × 19,552) | 1,652 ms | 616–1,936 ms | ~20.9 MB JSON if encoded — still do not serve unfiltered at globe level |
+| `clusters_public` | 15 ms | 14–21 ms | Linear |
+| `overview()` (one-pass, incl. its internal `snapshot()` render) | 1,145 ms | 1,106–1,147 ms (3 runs) | Counts verified: per-cluster sum = 19,552 |
+
+### Tests (final merge)
+
+```bash
+nice -n 19 .venv/bin/python tools/harvest_official_cameras.py --validate
+# 19552 rows; VALIDATION OK
+nice -n 19 .venv/bin/python -m pytest \
+  tests/test_global_cameras.py tests/test_feed_registry.py tests/test_ui_views.py
+# 29 passed in 2.36s
+```
