@@ -6,6 +6,7 @@
 import { api } from "./api.js";
 import { AlertFeed } from "./alerts.js";
 import { RadarMap } from "./map.js";
+import { deleteRuleOptimistic, withoutPending } from "./rules_store.js";
 import { CameraViewer, shortTrackId } from "./viewer.js";
 import { TrackSocket } from "./ws.js";
 import {
@@ -38,6 +39,7 @@ const state = {
   radarOn: false,
   alerts: null,
   byo: [],
+  pendingDeletes: new Set(),
   showOffline: false,
   lastMessageAt: 0,
   loadToken: 0,
@@ -57,6 +59,7 @@ const CLUSTER_MAX_CAMERAS = 5000;
 
 let viewer = null;
 let timelineCache = null;
+let drawerRuleSig = null;
 
 const radar = new RadarMap("map", {
   onReady: () => {
@@ -93,6 +96,12 @@ const alertFeed = new AlertFeed({
 function setLevel(level) {
   state.level = level;
   document.body.dataset.level = String(level);
+}
+
+function syncViewButtons() {
+  $("btn-radar")?.classList.toggle("is-active", state.rightView === "radar");
+  $("btn-tripwires")?.classList.toggle("is-active", !$("rules-drawer").classList.contains("is-hidden"));
+  $("btn-offline")?.setAttribute("aria-pressed", String(!!state.showOffline));
 }
 
 function clusterLabel(c) {
@@ -149,6 +158,7 @@ function showRight(view, { title, sub = "", pill = "" }) {
   const src = tmp.firstElementChild;
   p.className = src ? src.className : "pill";
   p.textContent = src ? src.textContent : "";
+  syncViewButtons();
   return $("right-body");
 }
 
@@ -158,6 +168,7 @@ function hideRight() {
   document.body.classList.remove("feed-expanded");
   $("right-card").classList.add("is-hidden");
   viewer?.stop();
+  syncViewButtons();
 }
 
 /* ------------------------------------------------------------------ level 1: world */
@@ -203,6 +214,7 @@ function openWorld() {
   radar.flyWorld();
   document.title = "Overlook";
   renderCityList();
+  syncViewButtons();
   loadOverview();
 }
 
@@ -237,7 +249,7 @@ async function openCity(id) {
     const snap = await snapPromise;
     if (token !== state.loadToken) return;
     state.trajectories = snap.trajectories || [];
-    if (!meta) radar.flyCluster(state.clusterMeta);
+    radar.fitCluster(state.cameras, state.clusterMeta);
     applySnapshot(snap);
     paintMap();
     socket.connect(id);
@@ -273,18 +285,21 @@ async function loadRemainingCameras(id, token, firstPage) {
       page = await api.cluster(id, { limit: CLUSTER_PAGE, offset: next });
     } catch (err) {
       toast(`Stopped loading ${id} at ${state.cameras.length} cameras: ${err.message}`);
-      return;
+      break;
     }
     if (token !== state.loadToken || state.cluster !== id) return;
     const known = new Set(state.cameras.map((c) => c.id));
     const extra = (page.cameras || []).filter((c) => !known.has(c.id));
-    if (!extra.length) return;
+    if (!extra.length) break;
     state.cameras = state.cameras.concat(extra);
     state.cameraById = new Map(state.cameras.map((c) => [c.id, c]));
     next = page.next_offset;
     document.body.dataset.clusterLoaded = String(state.cameras.length);
     paintMap();
   }
+  // Frame the complete camera set once every page is in, not a single page's
+  // worth: a freeway cluster spans far more than its first 1,000 rows.
+  if (token === state.loadToken && state.cluster === id) radar.fitCluster(state.cameras);
 }
 
 function backToCity() {
@@ -296,7 +311,7 @@ function backToCity() {
   setLevel(2);
   paintMap();
   if (state.clusterMeta) {
-    radar.flyCluster(state.clusterMeta);
+    radar.fitCluster(state.cameras, state.clusterMeta);
     document.title = `${clusterLabel(state.clusterMeta)} · Overlook`;
   }
 }
@@ -322,7 +337,9 @@ function applySnapshot(snap) {
 
 function paintMap() {
   if (!state.mapReady) return;
-  radar.setClusters(state.clusters);
+  // Cluster beacons belong to the world view only; inside a city the camera
+  // dots and their fitted bounds are the story.
+  radar.setClusters(state.cluster ? [] : state.clusters);
   radar.setByo(state.byo);
   radar.setShowOffline(state.showOffline);
   if (!state.cluster) return;
@@ -643,21 +660,48 @@ function bindRuleForm(root) {
   preview();
 }
 
+function ruleClassLabel(class_name) {
+  if (!class_name || class_name === "any") return "anything";
+  if (class_name === "person") return "people";
+  if (class_name === "vehicle") return "vehicles";
+  return class_name;
+}
+
+function ruleSummary(r) {
+  const camera = r.camera_id && r.camera_id !== "all"
+    ? (state.cameraById.get(r.camera_id)?.name || r.camera_id)
+    : "all cameras";
+  if (r.type === "query_match") return `${camera} · matching “${r.query || "…"}”`;
+  if (r.type === "dwell") return `${camera} · stays ${r.threshold}s or longer`;
+  return `${camera} · ${r.threshold}+ ${ruleClassLabel(r.class_name)} in view`;
+}
+
 function ruleRows(rules) {
-  if (!rules.length) return `<div class="empty">No tripwires yet.</div>`;
-  return rules.map((r) => `
+  if (!rules.length) {
+    return `<div class="empty">No tripwires yet. Add one above to be alerted when something happens.</div>`;
+  }
+  return rules.map((r) => {
+    const label = RULE_TEMPLATES[r.type]?.label || r.type.replace("_", " ");
+    return `
     <div class="rule" data-rule="${escapeHtml(r.id)}">
       <div class="rule-top">
-        <input type="checkbox" data-act="toggle" ${r.enabled ? "checked" : ""} aria-label="Enable" />
+        <input type="checkbox" data-act="toggle" ${r.enabled ? "checked" : ""} aria-label="Turn this tripwire on" />
         <span class="grow">${escapeHtml(r.name)}</span>
-        <span class="pill">${escapeHtml(r.type.replace("_", " "))}</span>
+        <span class="pill">${escapeHtml(label)}</span>
       </div>
-      <div class="rule-sub">${escapeHtml(r.class_name || "any")} · ${escapeHtml(state.cameraById.get(r.camera_id)?.name || r.camera_id || "all")} · ${r.type === "query_match" ? `“${escapeHtml(r.query || "")}”` : `threshold ${r.threshold}`}</div>
+      <div class="rule-sub">${escapeHtml(ruleSummary(r))}</div>
       <div class="rule-actions">
         <button class="btn btn-small" type="button" data-act="test">Test</button>
         <button class="btn btn-small btn-danger" type="button" data-act="delete">Delete</button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+}
+
+function rerenderRules() {
+  updateStatusPill();
+  if (!$("rules-drawer").classList.contains("is-hidden")) renderDrawer();
+  if (state.rightView === "camera") renderRulesPane();
 }
 
 function bindRuleRows(root) {
@@ -667,10 +711,18 @@ function bindRuleRows(root) {
       try { await api.alertUpdate(id, { enabled: e.target.checked }); await refreshAlerts(); } catch (err) { toast(err.message); }
     });
     row.querySelector('[data-act="test"]').addEventListener("click", async () => {
-      try { await api.alertTest(id); await refreshAlerts(); toast("test event logged (marked as test)"); } catch (err) { toast(err.message); }
+      try { await api.alertTest(id); await refreshAlerts(); toast("test alert sent (marked as test)"); } catch (err) { toast(err.message); }
     });
     row.querySelector('[data-act="delete"]').addEventListener("click", async () => {
-      try { await api.alertDelete(id); await refreshAlerts(); if (state.rightView === "camera") renderRulesPane(); } catch (err) { toast(err.message); }
+      // Remove the row and repaint before the request resolves; roll back only
+      // when the API rejects, so the UI never waits for a websocket refresh.
+      const deleted = await deleteRuleOptimistic({
+        state, id, api, render: rerenderRules, notify: (msg) => toast(msg),
+      });
+      if (deleted) {
+        toast("tripwire deleted");
+        refreshAlerts();
+      }
     });
   });
 }
@@ -680,8 +732,8 @@ function renderRulesPane() {
   if (!pane) return;
   const id = state.cameraId;
   const rules = (state.alerts?.rules || []).filter((r) => r.camera_id === id || r.camera_id === "all");
-  pane.innerHTML = `<h3>Rules for this camera</h3><p class="note">Standing rules run on live detections only. Nothing fires from past recordings.</p>
-    ${ruleFormHtml(id)}<h3>Rules covering this camera</h3><div id="pane-rule-list">${ruleRows(rules)}</div>`;
+  pane.innerHTML = `<h3>Tripwires</h3><p class="note">Watch this camera live and alert you when something happens.</p>
+    ${ruleFormHtml(id)}<div id="pane-rule-list">${ruleRows(rules)}</div>`;
   bindRuleForm(pane);
   bindRuleRows(pane);
 }
@@ -825,6 +877,7 @@ function anomalyRow(a) {
 async function openRadar() {
   state.radarOn = true;
   const body = showRight("radar", { title: "What's unusual right now", sub: "live baseline z-scores" });
+  syncViewButtons();
   try {
     const data = await api.anomalies(state.cluster || "all");
     state.anomalies = state.cluster ? data : state.anomalies;
@@ -861,8 +914,10 @@ function toggleRadar() {
 /* ------------------------------------------------------------------ alerts / tripwires drawer */
 
 function applyAlerts(payload, fresh = []) {
-  state.alerts = payload;
-  const rules = payload?.rules || [];
+  // Snapshots can land while an optimistic delete is in flight; keep the row
+  // hidden until the server confirms it.
+  const rules = withoutPending(payload?.rules || [], state.pendingDeletes);
+  state.alerts = payload ? { ...payload, rules } : payload;
   state.tripwireCount = rules.filter((r) => r.enabled).length;
   updateStatusPill();
   for (const e of fresh) toast(`Tripwire · ${e.message}`, 4500, true);
@@ -873,18 +928,29 @@ async function refreshAlerts() {
   try { applyAlerts(await api.alerts()); } catch (err) { /* offline */ }
 }
 
+function ruleSignature(rules) {
+  return (rules || []).map((r) => [
+    r.id, r.enabled ? 1 : 0, r.name, r.type, r.class_name, r.camera_id, r.threshold, r.query,
+  ].join("~")).join("|");
+}
+
 function renderDrawer() {
   const rules = state.alerts?.rules || [];
   const events = state.alerts?.events || [];
-  $("rules-sub").textContent = `${rules.filter((r) => r.enabled).length} armed`;
+  $("rules-sub").textContent = `${rules.filter((r) => r.enabled).length} on`;
   const list = $("rules-list");
-  if (!list.contains(document.activeElement)) {
+  // The alert socket pushes every 2 s. Rebuild the rows only when the rules
+  // actually changed, so Test/Delete stay clickable, while an optimistic
+  // delete still repaints immediately.
+  const sig = ruleSignature(rules);
+  if (sig !== drawerRuleSig) {
+    drawerRuleSig = sig;
     list.innerHTML = ruleRows(rules);
     bindRuleRows(list);
   }
   $("alert-events").innerHTML = events.length
-    ? events.slice(0, 40).map((e) => `<div class="event">${escapeHtml(e.message)}<div class="meta">${escapeHtml(e.rule_name)} · ${escapeHtml(fmtTime(e.timestamp))}${e.test ? " · test" : ""}</div></div>`).join("")
-    : `<div class="empty">No events yet.</div>`;
+    ? events.slice(0, 30).map((e) => `<div class="event">${escapeHtml(e.message)}<div class="meta">${escapeHtml(e.rule_name)} · ${escapeHtml(fmtTime(e.timestamp))}${e.test ? " · test" : ""}</div></div>`).join("")
+    : `<div class="empty">No alerts yet. When a tripwire fires, it shows up here.</div>`;
 }
 
 function openDrawer() {
@@ -896,10 +962,17 @@ function openDrawer() {
   d.classList.remove("is-hidden");
   renderDrawer();
   refreshAlerts();
+  syncViewButtons();
 }
-function closeDrawer() { $("rules-drawer").classList.add("is-hidden"); }
+function closeDrawer() {
+  $("rules-drawer").classList.add("is-hidden");
+  syncViewButtons();
+}
 
-/* ------------------------------------------------------------------ BYO RTSP */
+/* ------------------------------------------------------------------ BYO RTSP
+ * Cameras are registered through the CLI or /api/byo by agents; the web UI has
+ * no add-camera control. Existing BYO entries still render as pending markers.
+ */
 
 async function refreshByo() {
   try {
@@ -908,36 +981,10 @@ async function refreshByo() {
   } catch (err) { /* noop */ }
 }
 
-function renderByoList() {
-  const el = $("byo-list");
-  el.innerHTML = state.byo.length
-    ? `<h3>Your cameras</h3>${state.byo.map((c) => `<div class="det"><i class="dot s-pending"></i><span class="grow">${escapeHtml(c.name)} <span class="muted mono">${escapeHtml(c.url)}</span></span><button class="btn btn-small btn-danger" type="button" data-byo="${escapeHtml(c.id)}">Remove</button></div>`).join("")}`
-    : "";
-  el.querySelectorAll("[data-byo]").forEach((b) => b.addEventListener("click", async () => {
-    await api.byoDelete(b.dataset.byo).catch(() => null);
-    await refreshByo();
-    renderByoList();
-  }));
-}
-
-function openByo() {
-  const c = state.mapReady ? radar.map.getCenter() : null;
-  if (c) {
-    $("byo-lat").value = c.lat.toFixed(6);
-    $("byo-lon").value = c.lng.toFixed(6);
-  }
-  $("byo-error").textContent = "";
-  renderByoList();
-  $("byo-modal").classList.remove("is-hidden");
-  $("byo-name").focus();
-}
-function closeByo() { $("byo-modal").classList.add("is-hidden"); }
-
 /* ------------------------------------------------------------------ navigation */
 
 function goBack() {
   if (document.body.classList.contains("feed-expanded")) return setExpanded(false);
-  if (!$("byo-modal").classList.contains("is-hidden")) return closeByo();
   if (!$("rules-drawer").classList.contains("is-hidden")) return closeDrawer();
   if (state.rightView === "radar") state.radarOn = false;
   if (state.level === 4 && state.cameraId && state.cameraById.has(state.cameraId)) return openCamera(state.cameraId);
@@ -950,16 +997,9 @@ function goBack() {
 
 /* ------------------------------------------------------------------ command search */
 
-const PALETTE_ACTIONS = [
-  { label: "World view", hint: "0", run: () => openWorld() },
-  { label: "Anomaly radar", hint: "A", run: () => toggleRadar() },
-  { label: "Standing tripwires", hint: "R", run: () => openDrawer() },
-  { label: "Add camera", hint: "N", run: () => openByo() },
-  { label: "Toggle offline cameras", hint: "", run: () => toggleOffline() },
-];
-
 function toggleOffline() {
   state.showOffline = !state.showOffline;
+  $("btn-offline")?.setAttribute("aria-pressed", String(state.showOffline));
   paintMap();
   toast(state.showOffline ? "Offline cameras shown" : "Offline cameras hidden");
 }
@@ -991,11 +1031,6 @@ function paletteMatches(query) {
           .filter(Boolean).join(" · "),
         run: () => openCamera(c.id),
       });
-    }
-  }
-  for (const a of PALETTE_ACTIONS) {
-    if (!q || a.label.toLowerCase().includes(q)) {
-      items.push({ kind: "action", label: a.label, sub: "", hint: a.hint, run: a.run });
     }
   }
   return items.slice(0, 14);
@@ -1043,7 +1078,6 @@ function openPalette(query) {
   // city, so one lightweight server query widens it without loading 19k rows.
   api.camerasSearch(q, 8).then((data) => {
     if (token !== paletteToken || !state.palette.open) return;
-    const actions = state.palette.items.filter((it) => it.kind === "action");
     const base = state.palette.items.filter((it) => it.kind !== "action");
     const seen = new Set(base.filter((it) => it.kind === "camera").map((it) => it.id));
     const extras = (data.cameras || [])
@@ -1062,7 +1096,7 @@ function openPalette(query) {
           openCamera(c.id);
         },
       }));
-    state.palette.items = [...base, ...extras, ...actions].slice(0, 14);
+    state.palette.items = [...base, ...extras].slice(0, 14);
     renderPalette();
   }).catch(() => { /* offline: keep local matches */ });
 }
@@ -1114,27 +1148,10 @@ function bind() {
 
   $("status-pill").addEventListener("click", openDrawer);
   $("rules-close").addEventListener("click", closeDrawer);
-  $("btn-add-cam").addEventListener("click", openByo);
-  $("byo-cancel").addEventListener("click", closeByo);
-  $("byo-modal").addEventListener("click", (e) => { if (e.target.id === "byo-modal") closeByo(); });
-  $("byo-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await api.byoAdd({
-        name: $("byo-name").value.trim() || "My camera",
-        url: $("byo-url").value.trim(),
-        lat: Number($("byo-lat").value),
-        lon: Number($("byo-lon").value),
-        heading_deg: Number($("byo-heading").value || 0),
-      });
-      $("byo-url").value = "";
-      await refreshByo();
-      renderByoList();
-      toast("camera added · pending local ingest");
-    } catch (err) {
-      $("byo-error").textContent = /url must be/.test(err.message) ? "Enter an rtsp:// or rtsps:// URL." : err.message.slice(0, 160);
-    }
-  });
+  $("btn-world").addEventListener("click", openWorld);
+  $("btn-radar").addEventListener("click", toggleRadar);
+  $("btn-tripwires").addEventListener("click", openDrawer);
+  $("btn-offline").addEventListener("click", toggleOffline);
 
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -1158,7 +1175,6 @@ function bind() {
     if (e.key === "/") { e.preventDefault(); input.focus(); }
     else if (k === "a") toggleRadar();
     else if (k === "r") openDrawer();
-    else if (k === "n") { e.preventDefault(); openByo(); }
     else if (k === "l") {
       state.searchMode = state.searchMode === "live" ? "all" : "live";
       paintMap();
@@ -1179,6 +1195,7 @@ async function boot() {
   bind();
   setLevel(1);
   updateStatusPill();
+  syncViewButtons();
   await loadOverview();
   refreshByo();
   refreshAlerts();

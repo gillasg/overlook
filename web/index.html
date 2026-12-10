@@ -16,9 +16,15 @@
 <body data-level="1">
   <div id="map" aria-label="Map of public cameras"></div>
 
-  <!-- Razor-thin top bar: brand, unified command search, one action, one status pill -->
+  <!-- Razor-thin top bar: brand, standalone view buttons, unified search, status pill -->
   <header class="topbar">
     <div class="brand"><img src="/favicon.svg" alt="" width="17" height="17" /><span>Overlook</span></div>
+    <nav class="view-controls" aria-label="View controls">
+      <button class="btn btn-view" id="btn-world" title="World view (0)">World View</button>
+      <button class="btn btn-view" id="btn-radar" title="What's unusual right now (A)">Radar</button>
+      <button class="btn btn-view" id="btn-tripwires" title="Manage tripwires (R)">Tripwires</button>
+      <button class="btn btn-view" id="btn-offline" aria-pressed="false" title="Show or hide offline cameras">Offline</button>
+    </nav>
     <form class="search" id="search-form" autocomplete="off" role="search">
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" /><path d="m14 14 4 4" /></svg>
       <input id="search-input" type="search" placeholder="Search cameras, cities, or actions..." aria-label="Search cameras, cities, or actions" aria-expanded="false" aria-controls="palette" role="combobox" />
@@ -26,7 +32,6 @@
       <div class="palette is-hidden" id="palette" role="listbox"></div>
     </form>
     <div class="actions">
-      <button class="btn btn-primary" id="btn-add-cam" title="Add your own RTSP camera (N)">+ Camera</button>
       <button class="status-pill" id="status-pill" title="Cameras in the catalogue and armed tripwires — click to manage tripwires">
         <span class="status-cams"><span id="status-cams">—</span> cams</span>
         <span class="status-sep">·</span>
@@ -87,44 +92,22 @@
   </template>
 
   <!-- Tripwires drawer -->
-  <aside class="drawer is-hidden" id="rules-drawer" aria-label="Standing tripwires">
+  <aside class="drawer is-hidden" id="rules-drawer" aria-label="Tripwires">
     <div class="card-head">
-      <h2>Standing tripwires</h2>
-      <span class="sub" id="rules-sub">--</span>
+      <div class="head-text">
+        <h2>Tripwires</h2>
+        <span class="sub" id="rules-sub">--</span>
+      </div>
       <button class="icon" id="rules-close" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></svg></button>
     </div>
     <div class="card-body">
-      <p class="note">Tripwires run against live overlay detections only, every 2 s. Archive replay never fires one.</p>
+      <p class="note">Tripwires watch the live feeds and alert you when something happens. They never fire on recorded footage.</p>
       <div id="rule-form-slot"></div>
-      <h3>Rules</h3>
       <div id="rules-list"></div>
-      <h3>Event log</h3>
+      <h3>Recent alerts</h3>
       <div id="alert-events"></div>
     </div>
   </aside>
-
-  <!-- BYO RTSP modal -->
-  <div class="modal is-hidden" id="byo-modal" role="dialog" aria-modal="true" aria-labelledby="byo-title">
-    <form class="card modal-card" id="byo-form">
-      <div class="card-head"><h2 id="byo-title">Add your own camera</h2></div>
-      <div class="card-body">
-        <p class="note">Register an RTSP camera you own. The server stores a redacted URL in memory and never connects to it; it stays <b>pending</b> until your local pipeline ingests it. It will never be shown as live before then.</p>
-        <label class="field">Name<input id="byo-name" maxlength="80" placeholder="Front gate" /></label>
-        <label class="field">RTSP URL<input id="byo-url" required placeholder="rtsp://user:pass@192.168.1.20:554/stream1" /></label>
-        <div class="row2">
-          <label class="field">Latitude<input id="byo-lat" type="number" step="any" required /></label>
-          <label class="field">Longitude<input id="byo-lon" type="number" step="any" required /></label>
-        </div>
-        <label class="field">Heading (°)<input id="byo-heading" type="number" step="1" value="0" /></label>
-        <div class="form-error" id="byo-error"></div>
-        <div id="byo-list"></div>
-      </div>
-      <div class="card-foot">
-        <button type="button" class="btn" id="byo-cancel">Cancel</button>
-        <button type="submit" class="btn btn-primary">Add camera</button>
-      </div>
-    </form>
-  </div>
 
   <div class="toast" id="toast" role="status"></div>
 

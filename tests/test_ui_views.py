@@ -138,12 +138,13 @@ def test_redact_url():
 def test_index_template_contract(client):
     html = client.get("/").text
     for el_id in [
-        "map", "search-form", "search-input", "palette", "btn-add-cam", "status-pill",
+        "map", "search-form", "search-input", "palette", "btn-world", "btn-radar",
+        "btn-tripwires", "btn-offline", "status-pill",
         "status-cams", "status-tripwires", "right-card", "tpl-camera", "feed-img",
         "feed-canvas", "feed-overlay", "feed-expand", "feed-source-link",
         "act-detect", "act-track", "act-tripwire", "act-cli", "cam-details",
         "pane-info", "pane-history", "history-time", "history-rules", "history-pulse",
-        "rules-drawer", "byo-modal",
+        "rules-drawer", "rules-list", "alert-events", "rule-form-slot",
     ]:
         assert f'id="{el_id}"' in html, el_id
     # One unified command search; the live count is filled from /api/overview.

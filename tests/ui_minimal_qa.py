@@ -100,7 +100,23 @@ def main() -> int:
         check("search_placeholder", placeholder == placeholder_expected, placeholder)
         pill = page.locator("#status-pill").inner_text().replace("\n", " ")
         check("status_pill_served", served_label in pill and "tripwires" in pill, pill)
-        check("camera_button", page.locator("#btn-add-cam").inner_text().strip() == "+ Camera")
+        world = page.locator("#btn-world")
+        check("world_view_button", world.inner_text().strip() == "World View")
+        check(
+            "no_add_camera_control",
+            page.locator("#btn-add-cam").count() == 0
+            and page.get_by_text("+ Camera", exact=True).count() == 0,
+        )
+        brand_box = page.locator(".brand").bounding_box()
+        world_box = world.bounding_box()
+        search_box = page.locator("#search-form").bounding_box()
+        check(
+            "world_view_right_of_logo",
+            bool(brand_box and world_box and search_box)
+            and brand_box["x"] + brand_box["width"] <= world_box["x"] + 1
+            and world_box["x"] + world_box["width"] <= search_box["x"] + 1,
+            {"brand": brand_box, "world": world_box, "search": search_box},
+        )
 
         # --- cmd/ctrl+K opens the unified command palette ---
         page.keyboard.press("Control+k")

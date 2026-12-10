@@ -1,5 +1,6 @@
 // Map layer: native dark vector basemap on a globe, honest camera status dots,
 // FOV cones, tracks, cross-camera trails. No fog, no sky haze, no repaint flash.
+import { clusterFit } from "./cluster_fit.js";
 
 export const STATUS_COLOR = {
   live: "#3ddc97",
@@ -228,8 +229,10 @@ export class RadarMap {
     });
 
     // Cameras: status dot with a dark ring; selected camera gets a white ring.
+    // Visible from the fit zoom of even country-scale clusters (so a fitted
+    // freeway cluster shows its cameras, not just a beacon).
     add({
-      id: "ov-camera", type: "circle", source: "ov-cameras", minzoom: 9,
+      id: "ov-camera", type: "circle", source: "ov-cameras", minzoom: 4.5,
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3, 14, 5, 18, 8],
         "circle-color": statusExpr(),
@@ -485,27 +488,72 @@ export class RadarMap {
 
   flyWorld() {
     this._setMapLoading(true);
+    this._fitSig = null;
     this.map?.flyTo({ center: [-20, 28], zoom: 1.5, pitch: 0, bearing: 0, duration: 1400, essential: true, padding: this.padding() });
   }
 
   flyCluster(meta) {
     if (!meta?.center || !this.map) return;
     this._setMapLoading(true);
-    const freeway = String(meta.id || "").startsWith("caltrans");
+    this._fitSig = null;
+    // Interim region view only: the full camera set arrives a moment later and
+    // fitCluster() then frames every camera in the cluster. Never land on a
+    // fixed street-level zoom, which looked like a single-camera snap.
     this.map.flyTo({
       center: [meta.center.lon, meta.center.lat],
-      zoom: freeway ? 13.6 : 16,
-      pitch: freeway ? 30 : 50,
+      zoom: 11.8,
+      pitch: 0,
       bearing: 0,
-      duration: 1800,
-      curve: 1.6,
+      duration: 1200,
+      curve: 1.4,
       essential: true,
       padding: this.padding(),
     });
   }
 
+  // Frame the whole cluster from its full camera set. Multi-camera clusters fit
+  // their bounding box with padding; a one-camera cluster stops at city level
+  // instead of max zooming onto the dot.
+  fitCluster(cameras, meta = null) {
+    if (!this.ready || !this.map) return false;
+    const rect = this.el?.getBoundingClientRect?.();
+    const fit = clusterFit(cameras, {
+      width: rect?.width || window.innerWidth,
+      height: rect?.height || window.innerHeight,
+      padding: 72,
+    });
+    if (!fit) {
+      if (meta) this.flyCluster(meta);
+      return false;
+    }
+    const sig = [fit.kind, fit.count, fit.minLon, fit.minLat, fit.maxLon, fit.maxLat, fit.zoom].join("|");
+    this.lastClusterFit = fit;
+    this._setMapLoading(true);
+    if (fit.kind === "single") {
+      this._fitSig = sig;
+      this.map.flyTo({
+        center: [fit.center.lon, fit.center.lat],
+        zoom: fit.zoom,
+        pitch: 0,
+        bearing: 0,
+        duration: 1200,
+        essential: true,
+        padding: this.padding(),
+      });
+      return true;
+    }
+    if (sig === this._fitSig) return false;
+    this._fitSig = sig;
+    this.map.fitBounds(
+      [[fit.minLon, fit.minLat], [fit.maxLon, fit.maxLat]],
+      { padding: this.padding(32), maxZoom: 16, duration: 1300, essential: true },
+    );
+    return true;
+  }
+
   flyTo(lat, lon, zoom = 17.2) {
     this._setMapLoading(true);
+    this._fitSig = null;
     this.map?.flyTo({ center: [lon, lat], zoom, pitch: 50, duration: 1000, essential: true, padding: this.padding() });
   }
 }

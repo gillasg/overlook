@@ -1,0 +1,154 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:8085",
+  "cluster": "taiwan_freeway",
+  "cluster_cameras": 1289,
+  "checks": {
+    "no_add_camera_button": {
+      "ok": true,
+      "detail": null
+    },
+    "no_add_camera_text": {
+      "ok": true,
+      "detail": null
+    },
+    "topbar_has_no_add_camera": {
+      "ok": true,
+      "detail": "Overlook\nWorld View\nRadar\nTripwires\nOffline\n\u2318K\n19,598 cams\n\u00b7\n3 tripwires"
+    },
+    "world_view_button": {
+      "ok": true,
+      "detail": null
+    },
+    "world_view_right_of_logo": {
+      "ok": true,
+      "detail": {
+        "brand": {
+          "x": 12,
+          "y": 15.078125,
+          "width": 82.046875,
+          "height": 18.84375
+        },
+        "world": {
+          "x": 106.046875,
+          "y": 9.5,
+          "width": 95,
+          "height": 30
+        },
+        "search": {
+          "x": 519.53125,
+          "y": 8.5,
+          "width": 620,
+          "height": 32
+        }
+      }
+    },
+    "search_field_not_stuffed": {
+      "ok": true,
+      "detail": null
+    },
+    "world_view_handler": {
+      "ok": true,
+      "detail": null
+    },
+    "palette_lists_cluster": {
+      "ok": true,
+      "detail": null
+    },
+    "cluster_all_cameras_loaded": {
+      "ok": true,
+      "detail": 1289
+    },
+    "cluster_fit_contains_every_camera": {
+      "ok": true,
+      "detail": {
+        "west": 119.2495597916427,
+        "south": 23.404421763409648,
+        "east": 123.00971920834968,
+        "north": 25.526929821045332
+      }
+    },
+    "cluster_camera_dots_rendered": {
+      "ok": true,
+      "detail": 1289
+    },
+    "cluster_fit_spans_bbox": {
+      "ok": true,
+      "detail": {
+        "minLon": 120.436297,
+        "maxLon": 121.822982,
+        "minLat": 23.611501,
+        "maxLat": 25.1528934769863
+      }
+    },
+    "cluster_fit_not_max_zoom": {
+      "ok": true,
+      "detail": 8.102269800939258
+    },
+    "cluster_fit_numbers": {
+      "ok": true,
+      "detail": {
+        "cluster": "taiwan_freeway",
+        "cameras": 1289,
+        "bbox": {
+          "minLon": 120.436297,
+          "maxLon": 121.822982,
+          "minLat": 23.611501,
+          "maxLat": 25.1528934769863
+        },
+        "zoom": 8.102,
+        "map_bounds": {
+          "west": 119.2495597916427,
+          "south": 23.404421763409648,
+          "east": 123.00971920834968,
+          "north": 25.526929821045332
+        }
+      }
+    },
+    "camera_click_opens_card": {
+      "ok": true,
+      "detail": "\u570b\u90531\u865f(\u57fa\u9686\u4ea4\u6d41\u9053\u5230\u57fa\u9686\u7aef)"
+    },
+    "tripwires_plain_labels": {
+      "ok": true,
+      "detail": null
+    },
+    "tripwires_no_rule_jargon": {
+      "ok": true,
+      "detail": null
+    },
+    "delete_row_gone_without_reload": {
+      "ok": true,
+      "detail": [
+        "crowd-surge",
+        "dwell-watch",
+        "query-watch"
+      ]
+    },
+    "delete_persisted_to_server": {
+      "ok": true,
+      "detail": null
+    },
+    "no_page_errors": {
+      "ok": true,
+      "detail": []
+    },
+    "no_console_errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "failed": [],
+  "page_errors": [],
+  "console_errors": [],
+  "resource_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "screenshots": [
+    "01-topbar-crop.png",
+    "01-topbar.png",
+    "02-cluster-fit.png",
+    "03-tripwires.png",
+    "04-tripwires-deleted.png"
+  ]
+}
