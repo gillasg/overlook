@@ -80,6 +80,36 @@ def test_byo_rtsp_lifecycle(client):
     assert client.delete(f"/api/byo/{cam['id']}").status_code == 404
 
 
+def test_overview_counts_every_camera_once(client):
+    """Overview tallies must match a direct one-pass count (merge smoothness fix)."""
+    from server.state import state as _state
+    from server.views import camera_status as _status, overview as _overview
+
+    calls = []
+    real_public = _state.camera_public
+
+    def counting_public(cam):
+        calls.append(cam["id"])
+        return real_public(cam)
+
+    _state.camera_public = counting_public  # type: ignore[method-assign]
+    try:
+        data = _overview(_state)
+    finally:
+        _state.camera_public = real_public  # type: ignore[method-assign]
+    expected = {}
+    for cam in _state.cameras.values():
+        expected[cam["cluster"]] = expected.get(cam["cluster"], 0) + 1
+    for row in data["clusters"]:
+        assert row["camera_count"] == expected.get(row["id"], 0), row["id"]
+        assert sum(row["status_counts"].values()) == row["camera_count"], row["id"]
+    assert sum(data["status_counts"].values()) == len(_state.cameras)
+    # One pass over the cameras: each camera is rendered exactly once
+    # (snapshot() inside overview() renders the feed once more).
+    assert len(calls) == 2 * len(_state.cameras)
+    assert len(set(calls)) == len(_state.cameras)
+
+
 def test_redact_url():
     assert redact_url("rtsp://u:p@host:554/a?b=1") == "rtsp://***@host:554/a?b=1"
     assert redact_url("rtsp://host/a") == "rtsp://host/a"

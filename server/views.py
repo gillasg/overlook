@@ -76,12 +76,18 @@ def overview(state) -> dict:
 
     clusters = []
     totals = {"live": 0, "degraded": 0, "archive": 0, "offline": 0}
+    # One pass over the cameras (the old nested scan re-ran camera_public for
+    # every cluster x camera pair; at 11.5k cameras that cost ~1 s per call).
+    counts_by_cluster: dict[str, dict[str, int]] = {}
+    for cam in state.cameras.values():
+        row = counts_by_cluster.setdefault(
+            cam["cluster"], {"live": 0, "degraded": 0, "archive": 0, "offline": 0}
+        )
+        row[camera_status(state.camera_public(cam))] += 1
     for meta in state.clusters_public():
-        counts = {"live": 0, "degraded": 0, "archive": 0, "offline": 0}
-        for cam in state.cameras.values():
-            if cam["cluster"] != meta["id"]:
-                continue
-            counts[camera_status(state.camera_public(cam))] += 1
+        counts = counts_by_cluster.get(
+            meta["id"], {"live": 0, "degraded": 0, "archive": 0, "offline": 0}
+        )
         for key, value in counts.items():
             totals[key] += value
         live_row = live_by_cluster.get(meta["id"], {"live_detections": 0, "live_persons": 0, "live_vehicles": 0})
