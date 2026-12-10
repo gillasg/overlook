@@ -116,13 +116,31 @@ def cluster(cluster_id: str):
 
 
 @app.get("/api/cameras")
-def cameras(cluster: str | None = None):
-    items = [
-        state.camera_public(c)
+def cameras(
+    cluster: str | None = None,
+    q: str | None = None,
+    limit: int | None = Query(None, ge=1, le=200),
+):
+    selected = [
+        c
         for c in state.cameras.values()
         if cluster in (None, "all") or c["cluster"] == cluster
     ]
-    return {"cameras": items, "count": len(items)}
+    needle = (q or "").strip().lower()
+    if needle:
+        selected = [
+            c
+            for c in selected
+            if needle
+            in " ".join(
+                str(c.get(key) or "") for key in ("id", "name", "city", "cluster", "operator")
+            ).lower()
+        ]
+    total = len(selected)
+    if limit:
+        selected = selected[:limit]
+    items = [state.camera_public(c) for c in selected]
+    return {"cameras": items, "count": len(items), "total": total}
 
 
 @app.get("/api/overview")

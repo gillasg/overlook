@@ -16,61 +16,26 @@
 <body data-level="1">
   <div id="map" aria-label="Map of public cameras"></div>
 
-  <!-- Top bar: brand, breadcrumb, search, filters, actions -->
+  <!-- Razor-thin top bar: brand, unified command search, one action, one status pill -->
   <header class="topbar">
-    <div class="brand"><img src="/favicon.svg" alt="" width="18" height="18" /><span>Overlook</span></div>
-    <nav class="crumbs" id="crumbs" aria-label="Zoom level"></nav>
+    <div class="brand"><img src="/favicon.svg" alt="" width="17" height="17" /><span>Overlook</span></div>
     <form class="search" id="search-form" autocomplete="off" role="search">
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" /><path d="m14 14 4 4" /></svg>
-      <input id="search-input" type="search" placeholder="Search the street — “red jacket with backpack near Shibuya”" aria-label="Plain-English spatial search" />
-      <div class="seg seg-scope" id="scope-seg" aria-label="Search scope">
-        <button type="button" data-scope="city" class="is-on">This city</button>
-        <button type="button" data-scope="all">All</button>
-      </div>
-      <kbd>/</kbd>
+      <input id="search-input" type="search" placeholder="Search 19,552 cameras, cities, or actions..." aria-label="Search cameras, cities, or actions" aria-expanded="false" aria-controls="palette" role="combobox" />
+      <kbd class="search-kbd">⌘K</kbd>
+      <div class="palette is-hidden" id="palette" role="listbox"></div>
     </form>
     <div class="actions">
-      <button class="btn" id="btn-anomaly" aria-pressed="false" title="Anomaly radar (A)">Anomaly radar <span class="count" id="anomaly-count">0</span></button>
-      <button class="btn" id="btn-rules" title="Standing tripwires (R)">Tripwires <span class="count" id="rule-count">0</span></button>
       <button class="btn btn-primary" id="btn-add-cam" title="Add your own RTSP camera (N)">+ Camera</button>
+      <button class="status-pill" id="status-pill" title="Cameras in the catalogue and armed tripwires — click to manage tripwires">
+        <span class="status-cams"><span id="status-cams">19,552</span> cams</span>
+        <span class="status-sep">·</span>
+        <span class="status-tripwires"><span id="status-tripwires">0</span> tripwires</span>
+      </button>
     </div>
   </header>
 
-  <div class="filterbar" id="filterbar">
-    <div class="seg" id="class-seg" aria-label="Class filter">
-      <button type="button" data-class="any" class="is-on">Any</button>
-      <button type="button" data-class="person">People</button>
-      <button type="button" data-class="vehicle">Vehicles</button>
-    </div>
-    <div class="seg" id="window-seg" aria-label="Time window">
-      <button type="button" data-window="5m">5m</button>
-      <button type="button" data-window="1h">1h</button>
-      <button type="button" data-window="24h">24h</button>
-      <button type="button" data-window="all" class="is-on">All</button>
-    </div>
-    <div class="seg" id="mode-seg" aria-label="Source filter">
-      <button type="button" data-mode="all" class="is-on">Live + archive</button>
-      <button type="button" data-mode="live">Live only</button>
-      <button type="button" data-mode="historical">Archive</button>
-    </div>
-  </div>
-
-  <!-- Left: Level 1 city list / Level 2 camera list -->
-  <aside class="card left" id="left-card">
-    <div class="card-head">
-      <h2 id="left-title">Cities</h2>
-      <span class="sub" id="left-sub">--</span>
-    </div>
-    <div class="card-body" id="left-body"></div>
-    <div class="legend" id="legend">
-      <span><i class="dot s-live"></i>Live</span>
-      <span><i class="dot s-degraded"></i>Degraded</span>
-      <span><i class="dot s-archive"></i>Archive</span>
-      <label class="check"><input type="checkbox" id="show-offline" />Offline</label>
-    </div>
-  </aside>
-
-  <!-- Right: search results / anomaly radar / camera lock-on / target lock -->
+  <!-- One floating right card: camera lock-on, search results, radar or target trail -->
   <aside class="card right is-hidden" id="right-card" aria-live="polite">
     <div class="card-head">
       <button class="icon" id="right-back" aria-label="Back (Esc)">
@@ -85,40 +50,41 @@
     <div class="card-body" id="right-body"></div>
   </aside>
 
-  <!-- Camera lock-on body template (moved into #right-body) -->
+  <!-- Camera lock-on body: unobstructed feed, four actions, collapsed details -->
   <template id="tpl-camera">
-    <div class="feed">
+    <div class="feed" id="feed-wrap">
       <img id="feed-img" alt="Camera frame" />
       <canvas id="feed-canvas"></canvas>
       <div class="feed-empty is-hidden" id="feed-empty">No fresh frame right now.</div>
-      <div class="feed-foot">
-        <span class="feed-foot-left">
-          <a id="feed-source-link" href="#" target="_blank" rel="noopener">Source</a>
-          <span id="feed-source">--</span>
-        </span>
-        <span class="feed-foot-right">
-          <label class="check"><input type="checkbox" id="feed-overlay" checked />Detections</label>
-          <button type="button" class="btn btn-small feed-expand" id="feed-expand" aria-pressed="false">Larger view</button>
-        </span>
+    </div>
+    <div class="feed-actions">
+      <button type="button" class="btn" id="act-detect">Detect</button>
+      <button type="button" class="btn" id="act-track">Track Across Cams</button>
+      <button type="button" class="btn" id="act-tripwire">Add Tripwire</button>
+      <button type="button" class="btn" id="act-cli">Copy CLI</button>
+    </div>
+    <details class="details" id="cam-details">
+      <summary><span>Details</span><span class="summary-sub" id="details-sub"></span></summary>
+      <div class="details-body">
+        <div class="feed-meta">
+          <span class="feed-meta-left">
+            <a id="feed-source-link" href="#" target="_blank" rel="noopener" class="is-hidden">Source</a>
+            <span id="feed-source">--</span>
+          </span>
+          <span class="feed-meta-right">
+            <label class="check"><input type="checkbox" id="feed-overlay" checked />Detections</label>
+            <button type="button" class="btn btn-small" id="feed-expand" aria-pressed="false">Larger view</button>
+          </span>
+        </div>
+        <section class="pane" id="pane-info"></section>
+        <section class="pane" id="pane-history">
+          <div id="history-time"></div>
+          <div id="history-rules"></div>
+          <div id="history-pulse"></div>
+        </section>
       </div>
-    </div>
-    <div class="tabs" role="tablist" aria-label="Camera details">
-      <button type="button" data-tab="info" class="is-on">Live feed &amp; detections</button>
-      <button type="button" data-tab="history">History &amp; rules</button>
-    </div>
-    <section class="tab" data-pane="info" id="pane-info"></section>
-    <section class="tab is-hidden" data-pane="history" id="pane-history">
-      <div id="history-time"></div>
-      <div id="history-rules"></div>
-      <div id="history-pulse"></div>
-    </section>
+    </details>
   </template>
-
-  <footer class="statusbar">
-    <span class="grow"></span>
-    <span class="keys"><kbd>/</kbd> search <kbd>Esc</kbd> back <kbd>0</kbd> world <kbd>1–9</kbd> city <kbd>A</kbd> radar <kbd>R</kbd> tripwires <kbd>N</kbd> camera</span>
-    <span id="clock">--:--:--</span>
-  </footer>
 
   <!-- Tripwires drawer -->
   <aside class="drawer is-hidden" id="rules-drawer" aria-label="Standing tripwires">
@@ -128,7 +94,7 @@
       <button class="icon" id="rules-close" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15" /></svg></button>
     </div>
     <div class="card-body">
-      <p class="note">Rules run against live overlay detections only, every 2 s. Archive replay never fires a rule.</p>
+      <p class="note">Tripwires run against live overlay detections only, every 2 s. Archive replay never fires one.</p>
       <div id="rule-form-slot"></div>
       <h3>Rules</h3>
       <div id="rules-list"></div>

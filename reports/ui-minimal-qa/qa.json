@@ -1,0 +1,140 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:8085",
+  "placeholder": "Search 19,552 cameras, cities, or actions...",
+  "checks": {
+    "sidebar_and_filterbar_removed": {
+      "ok": true,
+      "detail": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "topbar_razor_thin": {
+      "ok": true,
+      "detail": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 50
+      }
+    },
+    "map_full_bleed": {
+      "ok": true,
+      "detail": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    "search_placeholder": {
+      "ok": true,
+      "detail": "Search 19,552 cameras, cities, or actions..."
+    },
+    "status_pill_catalogue": {
+      "ok": true,
+      "detail": "19,552 cams \u00b7 3 tripwires"
+    },
+    "camera_button": {
+      "ok": true,
+      "detail": null
+    },
+    "palette_opens_on_ctrl_k": {
+      "ok": true,
+      "detail": 13
+    },
+    "palette_lists_city": {
+      "ok": true,
+      "detail": null
+    },
+    "city_view_no_sidebar": {
+      "ok": true,
+      "detail": null
+    },
+    "palette_lists_camera": {
+      "ok": true,
+      "detail": null
+    },
+    "four_camera_actions": {
+      "ok": true,
+      "detail": [
+        "Detect",
+        "Track Across Cams",
+        "Add Tripwire",
+        "Copy CLI"
+      ]
+    },
+    "details_collapsed_by_default": {
+      "ok": true,
+      "detail": false
+    },
+    "feed_unobstructed": {
+      "ok": true,
+      "detail": [
+        "feed-img",
+        "feed-canvas",
+        "feed-empty"
+      ]
+    },
+    "feed_foot_removed": {
+      "ok": true,
+      "detail": null
+    },
+    "feed_empty_hidden": {
+      "ok": true,
+      "detail": null
+    },
+    "details_renders_info": {
+      "ok": true,
+      "detail": "Status\nLive now\nLast available\nDec 10, 19:52:16 (2s ago)\nSource\nNYC DOT \u2197\nResolution \u00b7 fps\n352x240 \u00b7 1\nLive detections n"
+    },
+    "palette_finds_camera_in_another_city": {
+      "ok": true,
+      "detail": {
+        "kinds": [
+          "camera",
+          "camera",
+          "camera",
+          "camera",
+          "camera"
+        ],
+        "labels": [
+          "Aberdeen Tunnel - Wan Chai Side",
+          "Aberdeen Tunnel - Aberdeen Side",
+          "Wong Chuk Hang Road near Aberdeen Tunnel",
+          "Aberdeen Tunnel near Wong Chuk Hang Hospital - Eastbound",
+          "Aberdeen Tunnel near Toll Plaza - Westbound"
+        ]
+      }
+    },
+    "status_pill_stable": {
+      "ok": true,
+      "detail": "19,552 cams \u00b7 3 tripwires"
+    },
+    "no_page_errors": {
+      "ok": true,
+      "detail": []
+    },
+    "no_console_errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "failed": [],
+  "page_errors": [],
+  "console_errors": [],
+  "resource_errors": [],
+  "screenshots": [
+    "01-world.png",
+    "02-palette.png",
+    "03-city.png",
+    "04-camera.png",
+    "05-details.png",
+    "06-global-camera-search.png"
+  ]
+}

@@ -296,10 +296,14 @@ def test_ui_declutter_and_controls(client):
     html = client.get("/").text
     assert 'id="conn-dot"' not in html
     assert 'id="conn-label"' not in html
-    assert html.count('data-tab=') == 2
-    assert 'data-tab="info"' in html and 'data-tab="history"' in html
+    # Minimal UI: one floating card with a collapsed details drawer, no tab walls.
+    assert 'data-tab=' not in html
+    assert 'id="cam-details"' in html
+    for action in ("act-detect", "act-track", "act-tripwire", "act-cli"):
+        assert f'id="{action}"' in html
     app_js = client.get("/js/app.js").text
-    assert "crumb-select" in app_js
+    assert "crumb-select" not in app_js
+    assert "paletteMatches" in app_js
     assert "Last available" in app_js
     assert "Larger view" in html
     assert "feed-expanded" in app_js

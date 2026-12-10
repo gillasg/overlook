@@ -11,9 +11,12 @@ import re
 import threading
 import time
 import uuid
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 LIVE_FRESH_S = 30.0
+CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "camera_catalog.jsonl"
 
 STATUS_LABELS = {
     "live": "Live now",
@@ -52,6 +55,28 @@ def camera_status(public: dict) -> str:
 def with_status(public: dict) -> dict:
     status = camera_status(public)
     return {**public, "status": status, "status_label": STATUS_LABELS[status]}
+
+
+@lru_cache(maxsize=4)
+def _count_catalog_rows(path: str, _mtime_ns: int, _size: int) -> int:
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return sum(1 for line in fh if line.strip())
+    except OSError:
+        return 0
+
+
+def catalog_total() -> int:
+    """Camera rows in the merged verified catalogue (zero when it is absent).
+
+    The running service loads the live overlay + keyless sources; the merged
+    catalogue is the count the top-bar pill and search placeholder advertise.
+    """
+    try:
+        stat = CATALOG_PATH.stat()
+    except OSError:
+        return 0
+    return _count_catalog_rows(str(CATALOG_PATH), stat.st_mtime_ns, stat.st_size)
 
 
 def overview(state) -> dict:
@@ -109,6 +134,8 @@ def overview(state) -> dict:
         "generated_at": time.time(),
         "live_overlay": bool(state.live.health().get("enabled")),
         "anomaly_engine": bool(anomalies.get("enabled")),
+        "catalog_total": catalog_total(),
+        "camera_total": sum(totals.values()),
         "status_counts": totals,
         "status_labels": STATUS_LABELS,
         "clusters": clusters,

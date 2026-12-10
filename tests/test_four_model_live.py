@@ -116,7 +116,13 @@ def test_live_ingest_projects_pose_and_labels_mock(monkeypatch):
     frame = np.zeros((480, 640, 3), dtype="uint8")
     tracker._ingest_pose_dets(cam, camera_from_config(cam), [FakeDet()], frame, now=1_700_000_200.0)
 
-    events = tracker.track_events(cam_id=cam["id"])
+    # The store is the shared runtime DB, which already holds live rows for this
+    # camera; scope the assertion to the detection this test just ingested.
+    events = [
+        e
+        for e in tracker.track_events(cam_id=cam["id"])
+        if e["track_id"] == FakeDet.track_id and e["ts"] == 1_700_000_200.0
+    ]
     assert len(events) == 1
     ev = events[0]
     assert ev["provenance"] == "mock"

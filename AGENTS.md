@@ -40,9 +40,9 @@ baseline anomaly engine and optional isolated `gemini-decision-1` triage.
 .venv/bin/python -m ingest.caltrans --district d12 --lat 33.7909 --lon -117.8904 --radius 1800
 .venv/bin/python -m ingest.capture_samples --cluster all
 .venv/bin/python -m pipeline.run_local --cluster all
-.venv/bin/python -m uvicorn server.app:app --port 8811
+.venv/bin/python -m uvicorn server.app:app --port 8085   # overlook.service runs this on 8085
 .venv/bin/pytest
-.venv/bin/python tests/ui_smoke.py --url http://127.0.0.1:8811
+.venv/bin/python tests/ui_minimal_qa.py --url http://127.0.0.1:8085
 ./scripts/smoke.sh              # ingest + pipeline + pytest + headless UI
 ./tools/colab_l4.sh <account>   # full L4 run (OSNet + SigLIP + embeddings)
 python tools/colab_reid_l4.py --mode embed|finetune

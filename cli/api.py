@@ -59,6 +59,9 @@ class ApiClient:
     def post(self, path: str, payload: dict[str, Any], timeout: float | None = None) -> Any:
         return self._request("POST", path, body=payload, timeout=timeout)
 
+    def delete(self, path: str, timeout: float | None = None) -> Any:
+        return self._request("DELETE", path, timeout=timeout)
+
     def get_bytes(
         self, path: str, params: dict[str, Any] | None = None, timeout: float | None = None
     ) -> tuple[bytes, str]:

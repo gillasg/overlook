@@ -477,8 +477,8 @@ export class RadarMap {
   padding(extra = 0) {
     const wide = window.innerWidth > 900;
     return wide
-      ? { top: 90 + extra, bottom: 60 + extra, left: 340 + extra, right: (this.rightPanel ? 460 : 40) + extra }
-      : { top: 120, bottom: window.innerHeight * 0.45, left: 20, right: 20 };
+      ? { top: 84 + extra, bottom: 48 + extra, left: 40 + extra, right: (this.rightPanel ? 440 : 40) + extra }
+      : { top: 100, bottom: window.innerHeight * 0.45, left: 20, right: 20 };
   }
 
   flyWorld() {

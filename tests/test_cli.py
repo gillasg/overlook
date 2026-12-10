@@ -196,6 +196,7 @@ class FakeApiClient:
         self.up = up
         self.get_calls = []
         self.post_calls = []
+        self.delete_calls = []
 
     def ping(self, timeout=None):
         return self.up
@@ -231,6 +232,28 @@ class FakeApiClient:
             return {"mode": "replay", "cluster": (params or {}).get("cluster") or "all", "tracks": [{"id": "api-track:1", "camera_id": "api-tokyo", "cluster": "shinjuku-mini", "class_name": "person", "confidence": 0.9, "active": True, "label": "LIVE"}], "stats": {"active": 1, "persons": 1, "vehicles": 0, "total": 1, "entities": 1, "trajectories": 0}}
         if path == "/api/track-events":
             return {"enabled": False, "events": [{"id": 42, "cam_id": "api-tokyo", "camera_id": "api-tokyo", "track_id": 1, "ts": 1700000400.0, "class_name": "person", "bbox": [0, 0, 10, 20], "confidence": 0.88, "provenance": "real", "siglip_vec": [1.0, 2.0, 3.0]}], "count": 1}
+        if path == "/api/alerts":
+            return {
+                "rules": [
+                    {"id": "crowd-surge", "name": "Crowd surge", "type": "crowd_threshold", "enabled": True, "threshold": 8, "class_name": "person", "camera_id": "all", "query": None},
+                    {"id": "gate-watch", "name": "Gate watch", "type": "dwell", "enabled": False, "threshold": 20, "class_name": "any", "camera_id": "api-tokyo", "query": None},
+                ],
+                "events": [],
+            }
+        if path.startswith("/api/tracks/"):
+            tid = path.rsplit("/", 1)[-1]
+            if tid == "api-track:1":
+                return {"id": tid, "camera_id": "api-tokyo", "camera_name": "API Tokyo", "class_name": "person", "confidence": 0.9, "source": "live", "duration": 4.2, "entity_id": "E1", "started_at": 1700000000.0, "path": [{"camera_id": "api-tokyo", "camera_name": "API Tokyo", "confidence": 0.9, "started_at": 1700000000.0}]}
+            raise ApiError(404, f"unknown track {tid}")
+        if path.endswith("/telemetry"):
+            cid = path.split("/")[3]
+            if cid == "api-tokyo":
+                return {
+                    "camera": {"id": cid, "name": "API Tokyo", "status_label": "Live now", "online": True, "resolution": "1920x1080"},
+                    "telemetry": {"resolution": "1920x1080", "frame_source": "live"},
+                    "detections": [{"track_id": "api-tokyo:1", "class_name": "person", "confidence": 0.91, "source": "live", "age_s": 2.0}],
+                }
+            raise ApiError(404, f"unknown camera {cid}")
         if path == "/api/alerts/events":
             return {"events": [{"id": "a1", "ts": 1700000500.0, "rule_id": "r1", "camera_id": "api-tokyo", "type": "crowd_threshold", "message": "crowd"}], "count": 1}
         if path == "/api/gpu/status":
@@ -254,6 +277,30 @@ class FakeApiClient:
             if not payload.get("confirm"):
                 raise ApiError(400, "explicit trigger required")
             return {"run_id": "run123", "status": "running", "gpu_requested": payload.get("gpu", "L4"), "note": "on-demand only"}
+        if path == "/api/alerts":
+            return {"id": "cli-rule", "enabled": True, **payload}
+        if path == "/api/byo":
+            if not str(payload.get("url", "")).startswith("rtsp://"):
+                raise ApiError(400, "url must be rtsp:// or rtsps://")
+            return {
+                "id": "byo-abc123",
+                "name": payload.get("name"),
+                "url": "rtsp://***@192.168.1.20:554/s1",
+                "lat": payload.get("lat"),
+                "lon": payload.get("lon"),
+                "status": "pending",
+                "status_label": "Added locally, not ingested yet",
+            }
+        raise ApiError(404, f"no fake route for {path}")
+
+    def delete(self, path, timeout=None):
+        self.delete_calls.append((path,))
+        if not self.up:
+            from cli.api import ApiUnavailable
+
+            raise ApiUnavailable("fake is down")
+        if path.startswith("/api/alerts/"):
+            return {"deleted": path.rsplit("/", 1)[-1]}
         raise ApiError(404, f"no fake route for {path}")
 
     def get_bytes(self, path, params=None, timeout=None):
@@ -277,12 +324,12 @@ def test_help_lists_every_command(capsys):
         main(["--help"])
     assert excinfo.value.code == 0
     out = capsys.readouterr().out
-    for cmd in ("cameras", "clusters", "search", "snapshot", "events", "watch", "stats", "health", "gpu-batch"):
+    for cmd in ("cameras", "clusters", "search", "snapshot", "detect", "track", "tripwires", "events", "watch", "stats", "health", "gpu-batch"):
         assert cmd in out
 
 
 @pytest.mark.parametrize(
-    "cmd", ["cameras", "clusters", "search", "snapshot", "events", "watch", "stats", "health", "gpu-batch"]
+    "cmd", ["cameras", "clusters", "search", "snapshot", "detect", "track", "tripwires", "events", "watch", "stats", "health", "gpu-batch"]
 )
 def test_each_subcommand_help(capsys, cmd):
     with pytest.raises(SystemExit) as excinfo:
@@ -295,6 +342,17 @@ def test_pyproject_console_script():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text())
     assert data["project"]["scripts"]["overlook"] == "cli.main:main"
     assert "cli" in data["tool"]["setuptools"]["packages"]
+
+
+def test_default_api_url_matches_service_port(monkeypatch):
+    from cli.main import DEFAULT_API_URL, _default_api_url
+
+    assert DEFAULT_API_URL == "http://127.0.0.1:8085"
+    monkeypatch.delenv("OVERLOOK_API_URL", raising=False)
+    monkeypatch.delenv("SAMARITAN_API_URL", raising=False)
+    assert _default_api_url() == DEFAULT_API_URL
+    monkeypatch.setenv("OVERLOOK_API_URL", "http://example.test:9999")
+    assert _default_api_url() == "http://example.test:9999"
 
 
 def test_module_entrypoint_subprocess(fx_root):
@@ -383,6 +441,46 @@ def test_camera_timeline_offline(capsys, fx_root):
     payload = json.loads(out)
     assert payload["count"] == 2
     assert payload["tracks"][0]["class_name"] == "person"
+
+
+def test_cameras_add_rtsp_posts_to_service(capsys, fx_root):
+    fake = FakeApiClient(up=True)
+    code, out, _ = run_cli(
+        capsys,
+        fx_root,
+        ["cameras", "add-rtsp", "--name", "Gate", "--url", "rtsp://admin:secret@192.168.1.20:554/s1", "--lat", "33.79", "--lon", "-117.89", "--json"],
+        factory=factory_for(fake),
+    )
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["id"] == "byo-abc123" and payload["status"] == "pending"
+    path, body = fake.post_calls[0]
+    assert path == "/api/byo"
+    assert body["name"] == "Gate"
+    assert body["url"].startswith("rtsp://")
+    assert body["lat"] == 33.79 and body["lon"] == -117.89
+
+
+def test_cameras_add_rtsp_requires_url_and_coords(capsys, fx_root):
+    code, _, err = run_cli(capsys, fx_root, ["cameras", "add-rtsp", "--lat", "1", "--lon", "2"])
+    assert code == 2
+    assert "requires --url" in err
+
+    code, _, err = run_cli(capsys, fx_root, ["cameras", "add-rtsp", "--url", "rtsp://h/s"])
+    assert code == 2
+    assert "requires --lat and --lon" in err
+
+
+def test_cameras_add_rtsp_needs_service(capsys, fx_root):
+    fake = FakeApiClient(up=False)
+    code, out, _ = run_cli(
+        capsys,
+        fx_root,
+        ["cameras", "add-rtsp", "--url", "rtsp://h/s", "--lat", "1", "--lon", "2", "--json"],
+        factory=factory_for(fake),
+    )
+    assert code == 3
+    assert fake.post_calls == []
 
 
 def test_cameras_list_api_mode_enriches_country(capsys, fx_root):
@@ -506,6 +604,118 @@ def test_snapshot_camera_api_bytes(capsys, fx_root, tmp_path):
     assert code == 0
     assert out_path.read_bytes() == b"\xff\xd8\xff\xe0fake-jpeg"
     assert "api-tokyo" in out
+
+
+# --------------------------------------------------------------- detect / track
+
+
+def test_detect_api_reads_telemetry(capsys, fx_root):
+    fake = FakeApiClient(up=True)
+    code, out, _ = run_cli(capsys, fx_root, ["detect", "api-tokyo", "--json"], factory=factory_for(fake))
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["source"] == "api"
+    assert payload["count"] == 1
+    assert payload["detections"][0]["track_id"] == "api-tokyo:1"
+    assert payload["telemetry"]["frame_source"] == "live"
+    assert any(call[0] == "/api/cameras/api-tokyo/telemetry" for call in fake.get_calls)
+
+
+def test_detect_offline_degrades_to_archive(capsys, fx_root):
+    code, out, _ = run_cli(capsys, fx_root, ["--offline", "detect", "tokyo-cross", "--json"])
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["source"] == "offline-catalog"
+    assert payload["count"] == 2
+    assert all(d["source"] == "archive" for d in payload["detections"])
+    assert "archive detections" in payload["note"]
+
+    code, out, _ = run_cli(capsys, fx_root, ["--offline", "detect", "tokyo-cross"])
+    assert code == 0 and "person" in out and "No detections" not in out
+
+
+def test_detect_unknown_offline_is_exit_4(capsys, fx_root):
+    code, out, _ = run_cli(capsys, fx_root, ["--offline", "detect", "nope", "--json"])
+    assert code == 4
+    assert json.loads(out)["code"] == 4
+
+
+def test_track_api_and_offline(capsys, fx_root):
+    fake = FakeApiClient(up=True)
+    code, out, _ = run_cli(capsys, fx_root, ["track", "api-track:1", "--json"], factory=factory_for(fake))
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["camera_name"] == "API Tokyo"
+    assert payload["path"][0]["camera_id"] == "api-tokyo"
+
+    code, out, _ = run_cli(capsys, fx_root, ["--offline", "track", "tokyo-cross:1", "--json"])
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["class_name"] == "person" and payload["source"] == "offline-catalog"
+
+    code, out, _ = run_cli(capsys, fx_root, ["--offline", "track", "tokyo-cross:1"])
+    assert code == 0 and "tokyo-cross" in out and "person" in out
+
+    code, out, _ = run_cli(capsys, fx_root, ["--offline", "track", "nope:9", "--json"])
+    assert code == 4
+    assert json.loads(out)["code"] == 4
+
+
+# ------------------------------------------------------------------ tripwires
+
+
+def test_tripwires_list_api(capsys, fx_root):
+    fake = FakeApiClient(up=True)
+    code, out, _ = run_cli(capsys, fx_root, ["tripwires", "list", "--json"], factory=factory_for(fake))
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["count"] == 2 and payload["armed"] == 1
+    assert {r["id"] for r in payload["rules"]} == {"crowd-surge", "gate-watch"}
+
+    code, out, _ = run_cli(capsys, fx_root, ["tripwires"], factory=factory_for(fake))
+    assert code == 0 and "Crowd surge" in out and "1 of 2 armed" in out
+
+
+def test_tripwires_add_and_delete(capsys, fx_root):
+    fake = FakeApiClient(up=True)
+    code, out, _ = run_cli(
+        capsys,
+        fx_root,
+        ["tripwires", "add", "--name", "Gate watch", "--type", "dwell", "--threshold", "20", "--class", "person", "--camera", "api-tokyo", "--cooldown", "45", "--json"],
+        factory=factory_for(fake),
+    )
+    assert code == 0
+    assert json.loads(out)["id"] == "cli-rule"
+    path, body = fake.post_calls[0]
+    assert path == "/api/alerts"
+    assert body == {
+        "name": "Gate watch", "type": "dwell", "threshold": 20,
+        "class_name": "person", "camera_id": "api-tokyo", "query": None, "cooldown_s": 45,
+    }
+
+    code, out, _ = run_cli(capsys, fx_root, ["tripwires", "delete", "crowd-surge", "--json"], factory=factory_for(fake))
+    assert code == 0
+    assert json.loads(out)["deleted"] == "crowd-surge"
+    assert fake.delete_calls[-1] == ("/api/alerts/crowd-surge",)
+
+    code, out, _ = run_cli(capsys, fx_root, ["tripwires", "crowd-surge", "--json"], factory=factory_for(fake))
+    assert code == 0
+    assert fake.delete_calls[-1] == ("/api/alerts/crowd-surge",)
+
+
+def test_tripwires_add_query_requires_query(capsys, fx_root):
+    fake = FakeApiClient(up=True)
+    code, _, err = run_cli(capsys, fx_root, ["tripwires", "add", "--type", "query_match"], factory=factory_for(fake))
+    assert code == 2
+    assert "--query" in err
+    assert fake.post_calls == []
+
+
+def test_tripwires_needs_service(capsys, fx_root):
+    fake = FakeApiClient(up=False)
+    code, out, _ = run_cli(capsys, fx_root, ["tripwires", "list", "--json"], factory=factory_for(fake))
+    assert code == 3
+    assert json.loads(out)["code"] == 3
 
 
 # ---------------------------------------------------------------------- events

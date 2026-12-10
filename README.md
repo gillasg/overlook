@@ -90,9 +90,9 @@ uv pip install --python .venv/bin/python -r requirements.txt
 # 2. Run YOLOv11 + ByteTrack + homography + appearance Re-ID + search indexing.
 .venv/bin/python -m pipeline.run_local --cluster all
 
-# 3. Boot the API + 3D radar.
-.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8811
-# open http://127.0.0.1:8811
+# 3. Boot the API + 3D radar (the user unit uses port 8085).
+.venv/bin/python -m uvicorn server.app:app --host 127.0.0.1 --port 8085
+# open http://127.0.0.1:8085
 ```
 
 One command for steps 1–2:

@@ -19,6 +19,8 @@ export const api = {
   clusters: () => getJSON("/api/clusters"),
   cluster: (id) => getJSON(`/api/clusters/${id}`),
   cameras: (cluster) => getJSON(`/api/cameras${cluster ? `?cluster=${encodeURIComponent(cluster)}` : ""}`),
+  camerasSearch: (q, limit = 8) =>
+    getJSON(`/api/cameras?q=${encodeURIComponent(q)}&limit=${limit}`),
   tracks: (cluster) => getJSON(`/api/tracks?cluster=${encodeURIComponent(cluster)}`),
   track: (id) => getJSON(`/api/tracks/${encodeURIComponent(id)}`),
   entity: (id) => getJSON(`/api/entities/${encodeURIComponent(id)}`),

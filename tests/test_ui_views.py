@@ -38,6 +38,19 @@ def test_cameras_carry_honest_status(client):
         assert cam["status"] != "live"
 
 
+def test_cameras_query_and_limit_feed_the_palette(client):
+    res = client.get("/api/cameras", params={"q": "Broadway @ 45", "limit": 5}).json()
+    assert 1 <= res["count"] <= 5
+    assert res["total"] >= res["count"]
+    assert all("broadway @ 45" in cam["name"].lower() for cam in res["cameras"])
+
+    empty = client.get("/api/cameras", params={"q": "no-such-camera-name"}).json()
+    assert empty["count"] == 0 and empty["cameras"] == []
+    # Default shape is unchanged for existing callers.
+    full = client.get("/api/cameras").json()
+    assert full["count"] == full["total"] == len(full["cameras"])
+
+
 def test_overview_counts_match_cameras(client):
     data = client.get("/api/overview").json()
     assert data["live_overlay"] is False
@@ -49,6 +62,17 @@ def test_overview_counts_match_cameras(client):
         assert sum(c["status_counts"].values()) == c["camera_count"]
         assert c["live_detections"] == 0
         assert c["anomalies"] == 0
+
+
+def test_overview_reports_catalogue_total(client):
+    """The pill advertises the merged catalogue; the served subset is separate."""
+    from server.views import catalog_total
+
+    data = client.get("/api/overview").json()
+    served = sum(data["status_counts"].values())
+    assert data["camera_total"] == served
+    assert data["catalog_total"] == catalog_total() > 0
+    assert data["catalog_total"] >= served
 
 
 def test_camera_timeline(client):
@@ -118,17 +142,32 @@ def test_redact_url():
 def test_index_template_contract(client):
     html = client.get("/").text
     for el_id in [
-        "map", "crumbs", "search-form", "search-input", "scope-seg", "class-seg", "window-seg", "mode-seg",
-        "btn-anomaly", "btn-rules", "btn-add-cam", "left-card", "right-card", "tpl-camera", "feed-img",
-        "feed-canvas", "feed-overlay", "feed-expand", "feed-source-link", "pane-info", "pane-history",
-        "history-time", "history-rules", "history-pulse", "rules-drawer", "byo-modal",
-        "show-offline",
+        "map", "search-form", "search-input", "palette", "btn-add-cam", "status-pill",
+        "status-cams", "status-tripwires", "right-card", "tpl-camera", "feed-img",
+        "feed-canvas", "feed-overlay", "feed-expand", "feed-source-link",
+        "act-detect", "act-track", "act-tripwire", "act-cli", "cam-details",
+        "pane-info", "pane-history", "history-time", "history-rules", "history-pulse",
+        "rules-drawer", "byo-modal",
     ]:
         assert f'id="{el_id}"' in html, el_id
+    # One unified command search with the catalogue count in the placeholder.
+    assert 'placeholder="Search 19,552 cameras, cities, or actions..."' in html
+    # The permanent sidebar, breadcrumb dropdowns, filter pill bar and status bar are gone.
+    for gone in ("left-card", "filterbar", "crumbs", "statusbar", "class-seg", "window-seg", "mode-seg", "scope-seg", "btn-anomaly", "btn-rules", "show-offline"):
+        assert f'id="{gone}"' not in html, gone
+    # Details must start collapsed, with no tab walls in the camera card.
+    assert 'class="details" id="cam-details"' in html
+    assert "open" not in re.search(r'<details[^>]*>', html).group(0)
     assert re.search(r"maplibre-gl@\d+\.\d+\.\d+/", html)
     for name in ["app.js", "map.js", "viewer.js", "ui.js", "api.js", "ws.js", "alerts.js"]:
         assert client.get(f"/js/{name}").status_code == 200
     assert client.get("/css/app.css").status_code == 200
+
+
+def test_css_is_full_bleed_and_minimal():
+    css = open(os.path.join(os.path.dirname(__file__), "..", "web", "css", "app.css")).read()
+    assert "#map { position: fixed; inset: 0;" in css
+    assert ".statusbar" not in css and ".filterbar" not in css and ".left {" not in css
 
 
 def test_web_has_no_fog_or_fake_hud():

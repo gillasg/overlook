@@ -4,10 +4,16 @@ Natural-language friendly entry point over the same data the web radar uses:
 
     overlook cameras --city Tokyo
     overlook cameras show shinjuku-oguard
+    overlook cameras add-rtsp --name Gate --url rtsp://... --lat 33.79 --lon -117.89
     overlook clusters
     overlook search red car near Times Square
     overlook snapshot --cluster shinjuku
     overlook snapshot camera shinjuku-oguard --out frame.jpg
+    overlook detect shinjuku-oguard
+    overlook track shinjuku-oguard:42
+    overlook tripwires list
+    overlook tripwires add --name Gate watch --type dwell --threshold 20 --camera shinjuku-oguard
+    overlook tripwires delete crowd-surge
     overlook events list --provenance real
     overlook events show 307
     overlook watch --max-polls 5 --interval 2
@@ -50,7 +56,7 @@ from .errors import (
 from .render import emit, emit_error, emit_json, fmt_ts, kv, table
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_API_URL = "http://127.0.0.1:8811"
+DEFAULT_API_URL = "http://127.0.0.1:8085"  # matches ~/.config/systemd/user/overlook.service
 
 # Mirrors pipeline/gpu_burst.DEFAULT_CAMS (imported lazily when available).
 _FALLBACK_GPU_CAMS = [
@@ -142,7 +148,8 @@ class Context:
         if getattr(self.args, "require_api", False):
             raise service_unavailable(
                 f"service unreachable at {self.args.api_url} "
-                "(start it with: .venv/bin/python -m uvicorn server.app:app --port 8811)"
+                "(start it with: systemctl --user start overlook, or "
+                ".venv/bin/python -m uvicorn server.app:app --port 8085)"
             )
         self.source = "catalog"
         print(
@@ -183,6 +190,16 @@ class Context:
         except ApiUnavailable as exc:
             raise service_unavailable(str(exc)) from exc
         except ApiError as exc:
+            raise CliError(f"service error {exc.status}: {exc.detail}") from exc
+
+    def api_delete(self, path: str) -> Any:
+        try:
+            return self.client().delete(path)
+        except ApiUnavailable as exc:
+            raise service_unavailable(str(exc)) from exc
+        except ApiError as exc:
+            if exc.status == 404:
+                raise not_found(exc.detail) from exc
             raise CliError(f"service error {exc.status}: {exc.detail}") from exc
 
     def payload_base(self) -> dict[str, Any]:
@@ -401,9 +418,46 @@ def _camera_timeline(ctx: Context, args: argparse.Namespace, camera_id: str) -> 
     return EXIT_OK
 
 
+def _camera_add_rtsp(ctx: Context, args: argparse.Namespace) -> int:
+    if not args.url:
+        raise usage("cameras add-rtsp requires --url rtsp://... (plus --lat and --lon)")
+    if args.lat is None or args.lon is None:
+        raise usage("cameras add-rtsp requires --lat and --lon")
+    ctx.resolve_api("adding an RTSP camera")
+    cam = ctx.api_post(
+        "/api/byo",
+        {
+            "name": args.name or "My camera",
+            "url": args.url,
+            "lat": args.lat,
+            "lon": args.lon,
+            "heading_deg": args.heading if args.heading is not None else 0.0,
+        },
+    )
+    payload = {**ctx.payload_base(), **cam}
+    emit(
+        args,
+        payload,
+        lambda: kv(
+            [
+                ("id", cam.get("id")),
+                ("name", cam.get("name")),
+                ("url", cam.get("url")),
+                ("lat,lon", f"{cam.get('lat')}, {cam.get('lon')}"),
+                ("status", cam.get("status_label") or cam.get("status")),
+                ("note", "registered in the running service; the server never connects. "
+                 "Point your local pipeline at it to ingest."),
+            ]
+        ),
+    )
+    return EXIT_OK
+
+
 def cmd_cameras(ctx: Context, args: argparse.Namespace) -> int:
     action = (args.camera_action or "").lower() or None
     rest = args.camera_id
+    if action in ("add-rtsp", "rtsp"):
+        return _camera_add_rtsp(ctx, args)
     if action == "show" or action == "get":
         if not rest:
             raise usage("cameras show requires a CAMERA_ID (see: overlook cameras list --city Tokyo)")
@@ -683,6 +737,231 @@ def _snapshot_frame(ctx: Context, args: argparse.Namespace, camera_id: str) -> i
         ),
     )
     return EXIT_OK
+
+
+# --------------------------------------------------------------------- detect
+
+def _detection_rows(items: list[dict]) -> list[list[Any]]:
+    return [
+        [
+            d.get("track_id") or d.get("id"),
+            d.get("class_name"),
+            f"{float(d['confidence']):.2f}" if d.get("confidence") is not None else "-",
+            d.get("source") or "-",
+            f"{float(d['age_s']):.0f}s" if d.get("age_s") is not None else "-",
+            fmt_ts(d.get("started_at")) if d.get("started_at") is not None else "-",
+        ]
+        for d in items
+    ]
+
+
+def cmd_detect(ctx: Context, args: argparse.Namespace) -> int:
+    camera_id = args.camera_id
+    if not camera_id:
+        raise usage("detect requires a CAMERA_ID (see: overlook cameras --city Tokyo)")
+    if ctx.resolve() == "api":
+        data = ctx.api_get(f"/api/cameras/{camera_id}/telemetry")
+        detections = data.get("detections") or []
+        payload = {**ctx.payload_base(), **data, "detections": detections, "count": len(detections)}
+    else:
+        cam = ctx.catalog().camera(camera_id)
+        timeline = ctx.catalog().camera_timeline(camera_id, limit=args.limit or 50)
+        detections = [
+            {
+                "track_id": item.get("track_id"),
+                "class_name": item.get("class_name"),
+                "confidence": item.get("confidence"),
+                "source": "archive",
+                "started_at": item.get("started_at"),
+            }
+            for item in (timeline.get("tracks") or [])
+        ]
+        payload = {
+            **ctx.payload_base(),
+            "camera": cam,
+            "detections": detections,
+            "count": len(detections),
+            "note": "offline catalog: archive detections from processed tracks only; "
+            "live detection needs the running service",
+        }
+
+    def human() -> str:
+        cam = payload.get("camera") or {}
+        telemetry = payload.get("telemetry") or {}
+        lines = [
+            kv(
+                [
+                    ("camera", cam.get("name") or camera_id),
+                    ("id", cam.get("id") or camera_id),
+                    ("status", cam.get("status_label") or ("online" if cam.get("online") else "-")),
+                    ("resolution", telemetry.get("resolution") or cam.get("resolution")),
+                    ("frame source", telemetry.get("frame_source")),
+                    ("detections", len(detections)),
+                ]
+            )
+        ]
+        if payload.get("note"):
+            lines.append(f"note: {payload['note']}")
+        if detections:
+            lines.append(
+                table(
+                    ["TRACK", "CLASS", "CONF", "SOURCE", "AGE", "STARTED (UTC)"],
+                    _detection_rows(detections),
+                )
+            )
+        else:
+            lines.append("No detections in frame right now.")
+        return "\n".join(lines)
+
+    emit(args, payload, human)
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------- track
+
+
+def cmd_track(ctx: Context, args: argparse.Namespace) -> int:
+    track_id = args.track_id
+    if not track_id:
+        raise usage("track requires a TRACK_ID (see: overlook snapshot --cluster shinjuku)")
+    if ctx.resolve() == "api":
+        detail = ctx.api_get(f"/api/tracks/{track_id}")
+        payload = {**ctx.payload_base(), **detail}
+    else:
+        match = next((t for t in ctx.catalog().replay_tracks() if str(t.get("id")) == track_id), None)
+        if match is None:
+            raise not_found(f"unknown track {track_id}")
+        payload = {**ctx.payload_base(), **match}
+
+    def human() -> str:
+        path = payload.get("path") or []
+        lines = [
+            kv(
+                [
+                    ("track", payload.get("id")),
+                    ("camera", payload.get("camera_name") or payload.get("camera_id")),
+                    ("class", payload.get("class_name")),
+                    ("confidence", payload.get("confidence")),
+                    ("source", payload.get("source") or "archive"),
+                    ("entity", payload.get("entity_id")),
+                    ("duration", payload.get("duration")),
+                    ("seen", fmt_ts(payload.get("started_at") or payload.get("timestamp"))),
+                ]
+            )
+        ]
+        if path:
+            lines.append(
+                table(
+                    ["CAMERA", "ENTERED (UTC)", "CONF"],
+                    [
+                        [
+                            p.get("camera_name") or p.get("camera_id"),
+                            fmt_ts(p.get("started_at") or p.get("enter_t")),
+                            f"{float(p['confidence']):.2f}" if p.get("confidence") is not None else "-",
+                        ]
+                        for p in path
+                    ],
+                )
+            )
+        return "\n".join(lines)
+
+    emit(args, payload, human)
+    return EXIT_OK
+
+
+# ------------------------------------------------------------------ tripwires
+
+
+def _tripwire_rows(rules: list[dict]) -> list[list[Any]]:
+    return [
+        [
+            r.get("id"),
+            r.get("name"),
+            r.get("type"),
+            "on" if r.get("enabled") else "off",
+            r.get("class_name") or "any",
+            r.get("camera_id") or "all",
+            r.get("query") or (r.get("threshold") if r.get("type") != "query_match" else "-"),
+        ]
+        for r in rules
+    ]
+
+
+def cmd_tripwires(ctx: Context, args: argparse.Namespace) -> int:
+    action = (args.tripwire_action or "list").lower()
+    if action not in ("list", "ls", "add", "delete", "rm", "remove") and args.tripwire_id is None:
+        # Shorthand: `overlook tripwires crowd-surge` deletes that rule.
+        args.tripwire_id = args.tripwire_action
+        action = "delete"
+    if action in ("list", "ls"):
+        ctx.resolve_api("listing tripwires")
+        data = ctx.api_get("/api/alerts")
+        rules = data.get("rules") or []
+        payload = {
+            **ctx.payload_base(),
+            "rules": rules,
+            "count": len(rules),
+            "armed": sum(1 for r in rules if r.get("enabled")),
+            "events": data.get("events") or [],
+        }
+
+        def human() -> str:
+            if not rules:
+                return "No tripwires."
+            return table(
+                ["ID", "NAME", "TYPE", "ON", "CLASS", "CAMERA", "MATCH"],
+                _tripwire_rows(rules),
+            ) + f"\n{payload['armed']} of {len(rules)} armed"
+
+        emit(args, payload, human)
+        return EXIT_OK
+
+    if action == "add":
+        if args.type == "query_match" and not args.query:
+            raise usage("tripwires add --type query_match requires --query")
+        ctx.resolve_api("adding a tripwire")
+        rule = ctx.api_post(
+            "/api/alerts",
+            {
+                "name": args.name,
+                "type": args.type,
+                "threshold": args.threshold,
+                "class_name": args.class_name,
+                "camera_id": args.camera,
+                "query": args.query,
+                "cooldown_s": args.cooldown,
+            },
+        )
+        payload = {**ctx.payload_base(), **rule}
+        emit(
+            args,
+            payload,
+            lambda: kv(
+                [
+                    ("id", rule.get("id")),
+                    ("name", rule.get("name")),
+                    ("type", rule.get("type")),
+                    ("enabled", rule.get("enabled")),
+                    ("class", rule.get("class_name")),
+                    ("camera", rule.get("camera_id")),
+                    ("threshold", rule.get("threshold")),
+                    ("query", rule.get("query")),
+                ]
+            ),
+        )
+        return EXIT_OK
+
+    if action in ("delete", "rm", "remove"):
+        rule_id = args.tripwire_id
+        if not rule_id:
+            raise usage("tripwires delete requires a RULE_ID (see: overlook tripwires list)")
+        ctx.resolve_api("deleting a tripwire")
+        result = ctx.api_delete(f"/api/alerts/{rule_id}")
+        payload = {**ctx.payload_base(), "deleted": rule_id, **result}
+        emit(args, payload, lambda: f"deleted tripwire {rule_id}")
+        return EXIT_OK
+
+    raise usage(f"unknown tripwires action {action!r}; use list, add or delete")
 
 
 # ---------------------------------------------------------------------- events
@@ -1281,6 +1560,11 @@ def build_parser() -> argparse.ArgumentParser:
             "  overlook clusters show finland_helsinki\n"
             "  overlook search red car\n"
             "  overlook snapshot camera shinjuku-oguard --out frame.jpg\n"
+            "  overlook detect shinjuku-oguard\n"
+            "  overlook track shinjuku-oguard:42\n"
+            "  overlook tripwires list\n"
+            "  overlook tripwires add --name Gate watch --type dwell --threshold 20 --camera shinjuku-oguard\n"
+            "  overlook cameras add-rtsp --name Gate --url rtsp://user:pass@192.168.1.20:554/s1 --lat 33.79 --lon -117.89\n"
             "  overlook events list --provenance real --limit 5\n"
             "  overlook watch --events --max-polls 3 --interval 2\n"
             "  overlook stats --json\n"
@@ -1327,6 +1611,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--verified-only", action="store_true", help="only live-verified feeds")
     p.add_argument("--online-only", action="store_true", help="only cameras reported online")
     p.add_argument("--limit", type=int, default=0, metavar="N", help="max rows (default 0 = all)")
+    p.add_argument("--name", help="add-rtsp: camera name (default 'My camera')")
+    p.add_argument("--url", help="add-rtsp: rtsp:// or rtsps:// URL of a camera you own")
+    p.add_argument("--lat", type=float, default=None, help="add-rtsp: latitude")
+    p.add_argument("--lon", type=float, default=None, help="add-rtsp: longitude")
+    p.add_argument("--heading", type=float, default=0.0, help="add-rtsp: heading in degrees (default 0)")
 
     # clusters
     p = subparser(
@@ -1378,6 +1667,50 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--index", type=int, default=None, metavar="N", help="cached frame index (API frame)")
     p.add_argument("--annotate", action="store_true", help="burn detections/telemetry into the JPEG (API frame)")
     p.add_argument("--out", metavar="PATH", help="save the JPEG here ('-' streams bytes to stdout; human mode only)")
+
+    # detect
+    p = subparser(
+        "detect",
+        "Read current detections on one camera (live telemetry via the service)",
+        description="Detect: one-shot detection read for a camera.\n"
+        "  overlook detect shinjuku-oguard\n"
+        "  overlook detect shinjuku-oguard --json\n"
+        "With the service up this reads /api/cameras/<id>/telemetry (live detections). "
+        "Offline it falls back to archive sightings from the processed catalog and says so.",
+    )
+    p.add_argument("camera_id", help="camera id")
+    p.add_argument("--limit", type=int, default=50, metavar="N", help="offline: max archive sightings (default 50)")
+
+    # track
+    p = subparser(
+        "track",
+        "Show one track: camera, confidence and cross-camera handoff path",
+        description="Track: one track by id, with its camera and handoff path.\n"
+        "  overlook track shinjuku-oguard:42\n"
+        "  overlook track shinjuku-oguard:42 --json",
+    )
+    p.add_argument("track_id", help="track id (e.g. camera-id:track)")
+
+    # tripwires
+    p = subparser(
+        "tripwires",
+        "List, add or delete standing tripwires (service alert rules)",
+        description="Tripwires are the service's standing alert rules; they fire on live detections only.\n"
+        "  overlook tripwires list\n"
+        "  overlook tripwires add --name Gate watch --type dwell --threshold 20 --camera shinjuku-oguard\n"
+        "  overlook tripwires add --name Taxi watch --type query_match --query 'yellow cab'\n"
+        "  overlook tripwires delete crowd-surge\n"
+        "  overlook tripwires list --json",
+    )
+    p.add_argument("tripwire_action", nargs="?", help="'list' (default), 'add', 'delete', or a rule id (shorthand for delete)")
+    p.add_argument("tripwire_id", nargs="?", help="rule id for delete")
+    p.add_argument("--name", default="CLI tripwire", help="rule name (add)")
+    p.add_argument("--type", choices=["crowd_threshold", "query_match", "dwell"], default="crowd_threshold", help="rule type (add)")
+    p.add_argument("--threshold", type=int, default=3, metavar="N", help="count/seconds threshold (add; default 3)")
+    p.add_argument("--class", dest="class_name", default="any", help="class filter: any, person, vehicle (add)")
+    p.add_argument("--camera", default="all", help="camera id or 'all' (add)")
+    p.add_argument("--query", help="description to match (add, required for query_match)")
+    p.add_argument("--cooldown", type=int, default=30, metavar="S", help="cooldown seconds (add; default 30)")
 
     # events
     p = subparser(
@@ -1459,6 +1792,9 @@ _HANDLERS: dict[str, Callable[[Context, argparse.Namespace], int]] = {
     "find": cmd_search,
     "snapshot": cmd_snapshot,
     "snap": cmd_snapshot,
+    "detect": cmd_detect,
+    "track": cmd_track,
+    "tripwires": cmd_tripwires,
     "events": cmd_events,
     "watch": cmd_watch,
     "stats": cmd_stats,
