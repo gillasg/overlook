@@ -293,7 +293,7 @@ export class RadarMap {
   setClusters(clusters) {
     if (!this.ready) return;
     const order = ["live", "degraded", "archive", "offline"];
-    this.set("clusters", (clusters || []).filter((c) => c.center).map((c) => {
+    this.set("clusters", (clusters || []).filter((c) => c.center && (c.center.lat || c.center.lon)).map((c) => {
       const counts = c.status_counts || {};
       const best = order.find((k) => (counts[k] || 0) > 0) || "offline";
       const live = counts.live || 0;
@@ -340,6 +340,8 @@ export class RadarMap {
     for (const cam of this.cameras) {
       const status = cam.status || "archive";
       if (status === "offline" && !this.showOffline) continue;
+      if (cam.has_coordinates === false) continue;
+      if (!Number.isFinite(cam.lat) || !Number.isFinite(cam.lon)) continue;
       const activity = Math.min(1, (this.activity.get?.(cam.id) || 0) / 5);
       points.push({
         type: "Feature",

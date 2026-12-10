@@ -105,33 +105,29 @@ def test_byo_rtsp_lifecycle(client):
 
 
 def test_overview_counts_every_camera_once(client):
-    """Overview tallies must match a direct one-pass count (merge smoothness fix)."""
+    """Overview tallies must match the per-camera public status exactly."""
     from server.state import state as _state
     from server.views import camera_status as _status, overview as _overview
 
-    calls = []
-    real_public = _state.camera_public
-
-    def counting_public(cam):
-        calls.append(cam["id"])
-        return real_public(cam)
-
-    _state.camera_public = counting_public  # type: ignore[method-assign]
-    try:
-        data = _overview(_state)
-    finally:
-        _state.camera_public = real_public  # type: ignore[method-assign]
-    expected = {}
+    data = _overview(_state)
+    expected: dict[str, dict[str, int]] = {}
     for cam in _state.cameras.values():
-        expected[cam["cluster"]] = expected.get(cam["cluster"], 0) + 1
+        status = _status(_state.camera_public(cam))
+        row = expected.setdefault(
+            cam["cluster"], {"live": 0, "degraded": 0, "archive": 0, "offline": 0}
+        )
+        row[status] += 1
     for row in data["clusters"]:
-        assert row["camera_count"] == expected.get(row["id"], 0), row["id"]
-        assert sum(row["status_counts"].values()) == row["camera_count"], row["id"]
+        assert row["camera_count"] == sum(expected.get(row["id"], {}).values()), row["id"]
+        assert row["status_counts"] == expected.get(
+            row["id"], {"live": 0, "degraded": 0, "archive": 0, "offline": 0}
+        ), row["id"]
+    assert data["status_counts"] == {
+        key: sum(row.get(key, 0) for row in expected.values())
+        for key in ("live", "degraded", "archive", "offline")
+    }
     assert sum(data["status_counts"].values()) == len(_state.cameras)
-    # One pass over the cameras: each camera is rendered exactly once
-    # (snapshot() inside overview() renders the feed once more).
-    assert len(calls) == 2 * len(_state.cameras)
-    assert len(set(calls)) == len(_state.cameras)
+    assert data["camera_total"] == len(_state.cameras)
 
 
 def test_redact_url():
@@ -150,8 +146,9 @@ def test_index_template_contract(client):
         "rules-drawer", "byo-modal",
     ]:
         assert f'id="{el_id}"' in html, el_id
-    # One unified command search with the catalogue count in the placeholder.
-    assert 'placeholder="Search 19,552 cameras, cities, or actions..."' in html
+    # One unified command search; the live count is filled from /api/overview.
+    assert 'placeholder="Search cameras, cities, or actions..."' in html
+    assert "19,552" not in html  # no advertised count that the API cannot serve
     # The permanent sidebar, breadcrumb dropdowns, filter pill bar and status bar are gone.
     for gone in ("left-card", "filterbar", "crumbs", "statusbar", "class-seg", "window-seg", "mode-seg", "scope-seg", "btn-anomaly", "btn-rules", "show-offline"):
         assert f'id="{gone}"' not in html, gone

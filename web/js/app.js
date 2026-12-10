@@ -16,6 +16,7 @@ import {
 const state = {
   level: 1,
   overview: null,
+  catalogInfo: null,
   clusters: [],
   cluster: null,
   clusterMeta: null,
@@ -47,6 +48,12 @@ const state = {
   palette: { open: false, active: 0, items: [] },
 };
 window.__overlookState = state;
+
+// City camera paging: the largest regional cluster is ~3.7k cameras. The first
+// page paints immediately; later pages stream in until the cap, which keeps one
+// MapLibre GeoJSON rebuild well under a second.
+const CLUSTER_PAGE = 1000;
+const CLUSTER_MAX_CAMERAS = 5000;
 
 let viewer = null;
 let timelineCache = null;
@@ -105,7 +112,7 @@ function updateStatusPill() {
   }
   const pill = $("status-pill");
   if (pill && cams) {
-    pill.title = `${Number(cams).toLocaleString("en-US")} cameras in the verified catalogue · click to manage tripwires`;
+    pill.title = `${Number(cams).toLocaleString("en-US")} cameras served by the API · click to manage tripwires`;
   }
 }
 
@@ -171,7 +178,9 @@ function renderCityList() {
   const o = state.overview;
   if (o) {
     const served = Object.values(o.status_counts || {}).reduce((a, n) => a + (Number(n) || 0), 0);
-    state.cameraTotal = o.catalog_total || served;
+    // The pill states what the API can serve right now, not the raw file size.
+    state.cameraTotal = Number(o.camera_total ?? served);
+    state.catalogInfo = o.catalog || null;
   }
   updateStatusPill();
 }
@@ -216,18 +225,25 @@ async function openCity(id) {
   const cityName = meta ? clusterLabel(meta) : id;
   document.title = `${cityName} · Overlook`;
   try {
-    const [cluster, snap] = await Promise.all([api.cluster(id), api.tracks(id)]);
+    // Large catalogue cities (3.6k+ cameras) page: first page paints, the rest
+    // stream in one page at a time and repaint the map as they arrive.
+    const snapPromise = api.tracks(id);
+    const first = await api.cluster(id, { limit: CLUSTER_PAGE });
     if (token !== state.loadToken) return;
-    state.clusterMeta = { ...meta, ...cluster };
-    state.cameras = cluster.cameras || [];
+    state.clusterMeta = { ...meta, ...first };
+    state.cameras = first.cameras || [];
     state.cameraById = new Map(state.cameras.map((c) => [c.id, c]));
     state.crowdByCam = new Map();
+    const snap = await snapPromise;
+    if (token !== state.loadToken) return;
     state.trajectories = snap.trajectories || [];
     if (!meta) radar.flyCluster(state.clusterMeta);
     applySnapshot(snap);
     paintMap();
     socket.connect(id);
     document.body.dataset.clusterReady = id;
+    document.body.dataset.clusterLoaded = String(state.cameras.length);
+    loadRemainingCameras(id, token, first);
     // Secondary payloads (crowd sparklines, trajectories, anomalies) enrich
     // the list but must not hold up first paint — in big catalogues they are
     // the slowest leg and left the list blank at "loading…" for seconds.
@@ -246,6 +262,28 @@ async function openCity(id) {
     });
   } catch (err) {
     toast(`Could not load this city: ${err.message}`);
+  }
+}
+
+async function loadRemainingCameras(id, token, firstPage) {
+  let next = firstPage?.next_offset;
+  while (next != null && state.cameras.length < CLUSTER_MAX_CAMERAS) {
+    let page;
+    try {
+      page = await api.cluster(id, { limit: CLUSTER_PAGE, offset: next });
+    } catch (err) {
+      toast(`Stopped loading ${id} at ${state.cameras.length} cameras: ${err.message}`);
+      return;
+    }
+    if (token !== state.loadToken || state.cluster !== id) return;
+    const known = new Set(state.cameras.map((c) => c.id));
+    const extra = (page.cameras || []).filter((c) => !known.has(c.id));
+    if (!extra.length) return;
+    state.cameras = state.cameras.concat(extra);
+    state.cameraById = new Map(state.cameras.map((c) => [c.id, c]));
+    next = page.next_offset;
+    document.body.dataset.clusterLoaded = String(state.cameras.length);
+    paintMap();
   }
 }
 
@@ -346,7 +384,11 @@ async function openCamera(id) {
   $("act-cli").addEventListener("click", copyCli);
   paintFeedSource(false, cam.last_available_at);
   paintDetailsSummary(cam);
-  radar.flyTo(cam.lat, cam.lon, 17.3);
+  if (cam.has_coordinates === false || !Number.isFinite(cam.lat) || !Number.isFinite(cam.lon)) {
+    toast(`${cam.name} has no coordinates — searchable, not mappable.`);
+  } else {
+    radar.flyTo(cam.lat, cam.lon, 17.3);
+  }
 }
 
 function paintDetailsSummary(cam) {
@@ -945,7 +987,8 @@ function paletteMatches(query) {
         kind: "camera",
         id: c.id,
         label: c.name,
-        sub: c.status_label || c.id,
+        sub: [c.status_label || c.id, c.has_coordinates === false ? "no coordinates · search only" : ""]
+          .filter(Boolean).join(" · "),
         run: () => openCamera(c.id),
       });
     }
@@ -1009,7 +1052,11 @@ function openPalette(query) {
         kind: "camera",
         id: c.id,
         label: c.name,
-        sub: [c.city || c.cluster, c.status_label || c.id].filter(Boolean).join(" · "),
+        sub: [
+          c.city || c.cluster,
+          c.status_label || c.id,
+          c.has_coordinates === false ? "no coordinates" : "",
+        ].filter(Boolean).join(" · "),
         run: async () => {
           if (c.cluster && c.cluster !== state.cluster) await openCity(c.cluster);
           openCamera(c.id);

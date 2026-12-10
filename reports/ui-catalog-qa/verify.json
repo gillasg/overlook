@@ -1,0 +1,79 @@
+{
+  "overview": {
+    "camera_total": 19598,
+    "catalog_total": 19552,
+    "catalog_served": 19552,
+    "status_counts": {
+      "live": 19566,
+      "degraded": 32,
+      "archive": 0,
+      "offline": 0
+    },
+    "clusters": 28,
+    "catalog": {
+      "path": "/home/dev/code/overlook/data/camera_catalog.jsonl",
+      "rows": 19552,
+      "loaded": 17474,
+      "skipped": 2078,
+      "reasons": {
+        "duplicate_id": 2078
+      },
+      "with_coordinates": 17474,
+      "without_coordinates": 0,
+      "clusters": 17,
+      "duplicate_ids": 2078,
+      "matched_existing": 2078,
+      "error": null,
+      "enabled": true,
+      "elapsed_ms": 1095.3,
+      "served": 17474
+    }
+  },
+  "cameras_default": {
+    "count": 1000,
+    "total": 19598,
+    "limit": 1000,
+    "truncated": true
+  },
+  "search_a4_leiden": [
+    [
+      "nl-10",
+      "A4 Leiden",
+      "netherlands_rws",
+      "live"
+    ]
+  ],
+  "frames": {
+    "nl-10": {
+      "status": 200,
+      "content_type": "image/jpeg",
+      "bytes": 4936,
+      "ms": 529.5,
+      "jpeg_magic": true
+    },
+    "fl-10-3344": {
+      "status": 200,
+      "content_type": "image/jpeg",
+      "bytes": 52249,
+      "ms": 1491.4,
+      "jpeg_magic": true
+    },
+    "ny511-34185": {
+      "status": 200,
+      "content_type": "image/jpeg",
+      "bytes": 11875,
+      "ms": 912.6,
+      "jpeg_magic": true
+    }
+  },
+  "camera_detail": {
+    "id": "nl-10",
+    "name": "A4 Leiden",
+    "cluster": "netherlands_rws",
+    "has_coordinates": true,
+    "status": "live",
+    "snapshot_only": true,
+    "snapshot_feed_live": true,
+    "source_label": "Rijkswaterstaat"
+  }
+}

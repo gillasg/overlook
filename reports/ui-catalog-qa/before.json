@@ -1,0 +1,19 @@
+{
+  "/api/overview": {
+    "p50_ms": 90.9,
+    "p95_ms": 101.6,
+    "bytes": 3613,
+    "camera_total": 2124,
+    "count": null,
+    "total": null
+  },
+  "/api/cameras": {
+    "p50_ms": 625.3,
+    "p95_ms": 701.3,
+    "bytes": 2164606,
+    "camera_total": null,
+    "count": 2124,
+    "total": 2124
+  },
+  "rss_before": "VmRSS:\t  922172 kB"
+}

@@ -56,6 +56,21 @@ SNAPSHOT_MIN_INTERVAL_S = {
     "digitraffic_jpeg": 120.0,
     "hk_td_jpeg": 30.0,
     "nsw_jpeg": 60.0,
+    # Merged regional catalogue kinds (data/camera_catalog.jsonl).
+    "fl511_jpeg": 15.0,
+    "tw_thb_jpeg": 15.0,
+    "tw_freeway_jpeg": 15.0,
+    "dgt_jpeg": 300.0,
+    "ny511_snapshot": 15.0,
+    "mn511_snapshot": 15.0,
+    "cotrip_snapshot": 15.0,
+    "drivebc_jpeg": 60.0,
+    "vegvesen_jpeg": 60.0,
+    "caltrans_jpeg": 15.0,
+    "qldtraffic_jpeg": 60.0,
+    "rws_jpeg": 20.0,
+    "lyon_criter_jpeg": 120.0,
+    "sg_lta_jpeg": 60.0,
 }
 # A held snapshot counts as the camera's live frame for this long after fetch.
 SNAPSHOT_FRESH_WINDOW_S = {
@@ -64,6 +79,20 @@ SNAPSHOT_FRESH_WINDOW_S = {
     "digitraffic_jpeg": 600.0,
     "hk_td_jpeg": 300.0,
     "nsw_jpeg": 300.0,
+    "fl511_jpeg": 120.0,
+    "tw_thb_jpeg": 120.0,
+    "tw_freeway_jpeg": 120.0,
+    "dgt_jpeg": 900.0,
+    "ny511_snapshot": 120.0,
+    "mn511_snapshot": 120.0,
+    "cotrip_snapshot": 120.0,
+    "drivebc_jpeg": 600.0,
+    "vegvesen_jpeg": 600.0,
+    "caltrans_jpeg": 120.0,
+    "qldtraffic_jpeg": 600.0,
+    "rws_jpeg": 120.0,
+    "lyon_criter_jpeg": 900.0,
+    "sg_lta_jpeg": 600.0,
 }
 
 _DIRECTION_DEG = {
@@ -322,12 +351,17 @@ def load_catalog_cache(path: Path | None = None) -> dict | None:
 
 
 def snapshot_url(source: dict) -> str | None:
-    """Upstream JPEG URL for a camera source, or None when it has none."""
+    """Upstream JPEG URL for a camera source, or None when it has no still image."""
     kind = source.get("kind")
     if kind in ("nyc_dot_jpeg", "digitraffic_jpeg", "hk_td_jpeg", "nsw_jpeg"):
         return source.get("image_url")
     if kind == "caltrans_hls":
         return source.get("static_url")
+    if kind and "mjpeg" in kind:
+        # One long-lived multipart stream; a still grab would block the proxy.
+        return None
+    if source.get("snapshot_only") and source.get("image_url"):
+        return source.get("image_url")
     return None
 
 
@@ -340,6 +374,20 @@ def source_link_for(source: dict, cam: dict | None = None) -> tuple[str, str]:
             "digitraffic_jpeg": "Fintraffic Finland",
             "hk_td_jpeg": "Hong Kong TD",
             "nsw_jpeg": "TfNSW Sydney",
+            "fl511_jpeg": "Florida 511",
+            "tw_thb_jpeg": "Taiwan Highway Bureau",
+            "tw_freeway_jpeg": "Taiwan Freeway Bureau",
+            "dgt_jpeg": "Spain DGT",
+            "ny511_snapshot": "New York 511",
+            "mn511_snapshot": "Minnesota 511",
+            "cotrip_snapshot": "Colorado COtrip",
+            "drivebc_jpeg": "DriveBC",
+            "vegvesen_jpeg": "Statens vegvesen",
+            "caltrans_jpeg": "Caltrans",
+            "qldtraffic_jpeg": "QLDTraffic",
+            "rws_jpeg": "Rijkswaterstaat",
+            "lyon_criter_jpeg": "Lyon Metropole",
+            "sg_lta_jpeg": "Singapore LTA",
         }.get(kind) or cam.get("operator") or "Public feed"
         return label, str(source["page_url"])
     if kind == "nyc_dot_jpeg":
@@ -370,8 +418,10 @@ def fetch_snapshot(source: dict, timeout: float = 12.0, transport=None) -> bytes
     except Exception as exc:  # noqa: BLE001
         raise RuntimeError(f"snapshot fetch failed: {exc}") from exc
     data = r.content
-    if len(data) < 1500 or not data.startswith(b"\xff\xd8"):
-        raise RuntimeError(f"snapshot is not a JPEG ({len(data)} bytes, {r.headers.get('content-type')!r})")
+    is_jpeg = data.startswith(b"\xff\xd8")
+    is_png = data.startswith(b"\x89PNG")
+    if len(data) < 1500 or not (is_jpeg or is_png):
+        raise RuntimeError(f"snapshot is not a JPEG/PNG ({len(data)} bytes, {r.headers.get('content-type')!r})")
     if len(data) > 8_000_000:
         raise RuntimeError(f"snapshot too large ({len(data)} bytes)")
     return data

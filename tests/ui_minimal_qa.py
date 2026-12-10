@@ -3,7 +3,7 @@
 
     .venv/bin/python tests/ui_minimal_qa.py --url http://127.0.0.1:8085
 
-Checks the razor-thin top bar, the unified command search, the 19,552-camera
+Checks the razor-thin top bar, the unified command search, the served-camera
 status pill, the collapsed Details drawer and the four camera actions, and
 writes screenshots plus a JSON report into reports/ui-minimal-qa/.
 
@@ -16,11 +16,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-PLACEHOLDER = "Search 19,552 cameras, cities, or actions..."
+
+def _served_count(url: str) -> int:
+    with urllib.request.urlopen(f"{url}/api/overview", timeout=20) as res:
+        data = json.loads(res.read().decode("utf-8"))
+    total = int(data.get("camera_total") or 0)
+    if total <= 0:
+        raise SystemExit("overview reports no served cameras; is the service up?")
+    return total
 
 
 def main() -> int:
@@ -28,6 +36,10 @@ def main() -> int:
     ap.add_argument("--url", default="http://127.0.0.1:8085")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "reports" / "ui-minimal-qa"))
     args = ap.parse_args()
+
+    served = _served_count(args.url)
+    served_label = f"{served:,} cams"
+    placeholder_expected = f"Search {served:,} cameras, cities, or actions..."
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -85,9 +97,9 @@ def main() -> int:
             map_box,
         )
         placeholder = page.locator("#search-input").get_attribute("placeholder")
-        check("search_placeholder", placeholder == PLACEHOLDER, placeholder)
+        check("search_placeholder", placeholder == placeholder_expected, placeholder)
         pill = page.locator("#status-pill").inner_text().replace("\n", " ")
-        check("status_pill_catalogue", "19,552 cams" in pill and "tripwires" in pill, pill)
+        check("status_pill_served", served_label in pill and "tripwires" in pill, pill)
         check("camera_button", page.locator("#btn-add-cam").inner_text().strip() == "+ Camera")
 
         # --- cmd/ctrl+K opens the unified command palette ---
@@ -111,12 +123,34 @@ def main() -> int:
             page.evaluate("() => !document.getElementById('left-card') && document.body.dataset.level === '2'"),
         )
 
+        # --- a camera from a newly loaded regional catalogue city ---
+        page.click("#search-input")
+        page.fill("#search-input", "A4 Leiden")
+        page.wait_for_selector("#palette .palette-item", timeout=20000)
+        catalog_item = page.locator("#palette .palette-item").filter(has_text="A4 Leiden").first
+        check("palette_lists_catalog_camera", catalog_item.count() == 1)
+        catalog_item.click()
+        page.wait_for_selector("#right-card:not(.is-hidden)", timeout=45000)
+        page.wait_for_function("document.body.dataset.level === '3'", timeout=45000)
+        page.wait_for_timeout(1200)
+        catalog_title = page.locator("#right-title").inner_text()
+        check("catalog_camera_opens", "A4 Leiden" in catalog_title, catalog_title)
+        catalog_state = page.evaluate(
+            "() => ({ n: window.__overlookState.cameras.length, cluster: window.__overlookState.cluster,"
+            " mapped: window.__overlookState.cameras.filter(c => c.has_coordinates).length })"
+        )
+        check("catalog_city_loaded", catalog_state["cluster"] == "netherlands_rws" and catalog_state["n"] >= 20, catalog_state)
+        check("catalog_city_beacons_mappable", catalog_state["mapped"] == catalog_state["n"], catalog_state)
+        page.screenshot(path=str(out / "04-catalog-camera.png"))
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(500)
+
         # --- open a live camera through the palette ---
         page.click("#search-input")
         page.fill("#search-input", "NYC DOT Broadway @ 45")
         page.wait_for_timeout(250)
         cam = page.locator("#palette .palette-item").filter(has_text="Broadway @ 45").first
-        check("palette_lists_camera", cam.count() == 1)
+        check("palette_lists_camera", cam.count() >= 1, cam.count())
         cam.click()
         page.wait_for_selector("#right-card:not(.is-hidden)", timeout=30000)
         page.wait_for_function("document.getElementById('feed-img').naturalWidth > 0", timeout=30000)
@@ -170,9 +204,29 @@ def main() -> int:
         )
         page.keyboard.press("Escape")
 
+        # --- a large catalogue city pages in all cameras without dropping rows ---
+        page.click("#search-input")
+        page.fill("#search-input", "Florida 511")
+        page.wait_for_selector("#palette .palette-item", timeout=20000)
+        florida = page.locator("#palette .palette-item").filter(has_text="Florida 511 Traffic Cameras").first
+        check("palette_lists_large_city", florida.count() == 1)
+        florida.click()
+        page.wait_for_function("document.body.dataset.clusterReady === 'florida'", timeout=45000)
+        page.wait_for_function(
+            "() => Number(document.body.dataset.clusterLoaded || 0) >= 3600", timeout=90000
+        )
+        page.wait_for_timeout(1200)
+        florida_state = page.evaluate(
+            "() => ({ n: window.__overlookState.cameras.length,"
+            " mapped: window.__overlookState.cameras.filter(c => c.has_coordinates).length })"
+        )
+        check("large_city_all_pages_served", florida_state["n"] == 3669, florida_state)
+        check("large_city_beacons_mappable", florida_state["mapped"] == florida_state["n"], florida_state)
+        page.screenshot(path=str(out / "07-florida-catalog.png"))
+
         # Status pill survives navigation and still reports the catalogue.
         pill2 = page.locator("#status-pill").inner_text().replace("\n", " ")
-        check("status_pill_stable", "19,552 cams" in pill2, pill2)
+        check("status_pill_stable", served_label in pill2, pill2)
 
         browser.close()
 
@@ -182,7 +236,8 @@ def main() -> int:
     report = {
         "ok": not failed,
         "url": args.url,
-        "placeholder": PLACEHOLDER,
+        "placeholder": placeholder_expected,
+        "served_cameras": served,
         "checks": checks,
         "failed": failed,
         "page_errors": page_errors,

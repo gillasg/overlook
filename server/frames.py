@@ -48,6 +48,19 @@ def jpeg_size(data: bytes) -> tuple[int, int]:
         return (0, 0)
 
 
+def ensure_jpeg(data: bytes) -> bytes:
+    """Return JPEG bytes, converting operator PNG snapshots (a handful exist)."""
+    if data.startswith(b"\xff\xd8"):
+        return data
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            out = io.BytesIO()
+            img.convert("RGB").save(out, format="JPEG", quality=86, optimize=True)
+            return out.getvalue()
+    except Exception:  # noqa: BLE001
+        return data
+
+
 def _dims(path: Path) -> tuple[int, int]:
     stat = path.stat()
     key = (str(path), stat.st_mtime)

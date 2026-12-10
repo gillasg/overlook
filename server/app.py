@@ -26,6 +26,11 @@ from .views import byo, camera_timeline, overview
 WEB_DIR = ROOT / "web"
 DATA_DIR = ROOT / "data"
 CROPS_DIR = DATA_DIR / "crops"
+# A filtered camera set at or below this size is returned whole (the palette and
+# small config clusters keep their old response shape). Above it the endpoint
+# pages, because ~19.6k full camera records would be ~17 MB and seconds of work.
+CAMERAS_PAGE_SIZE = 1000
+CAMERAS_MAX_LIMIT = 5000
 triage_client = GeminiDecisionClient()
 
 
@@ -105,21 +110,77 @@ def clusters():
     return {"clusters": state.clusters_public(), "default": state.config.get("search", {}).get("default_cluster", "shinjuku")}
 
 
+def _parse_bbox(raw: str | None) -> tuple[float, float, float, float] | None:
+    if not raw:
+        return None
+    try:
+        min_lon, min_lat, max_lon, max_lat = (float(part) for part in raw.split(","))
+    except ValueError:
+        raise HTTPException(400, "bbox must be 'min_lon,min_lat,max_lon,max_lat'") from None
+    if min_lon > max_lon or min_lat > max_lat:
+        raise HTTPException(400, "bbox min must be <= max")
+    return min_lon, min_lat, max_lon, max_lat
+
+
+def _in_bbox(cam: dict, bbox: tuple[float, float, float, float]) -> bool:
+    lat, lon = cam.get("lat"), cam.get("lon")
+    if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
+        return False
+    min_lon, min_lat, max_lon, max_lat = bbox
+    return min_lon <= float(lon) <= max_lon and min_lat <= float(lat) <= max_lat
+
+
+def _paginate(selected: list[dict], limit: int | None, offset: int) -> tuple[list[dict], dict]:
+    total = len(selected)
+    if limit is not None:
+        page_size = limit
+    elif total > CAMERAS_PAGE_SIZE:
+        page_size = CAMERAS_PAGE_SIZE
+    else:
+        page_size = None
+    if page_size is None:
+        page = selected[offset:]
+    else:
+        page = selected[offset : offset + page_size]
+    truncated = offset + len(page) < total
+    return page, {
+        "total": total,
+        "offset": offset,
+        "limit": page_size,
+        "truncated": truncated,
+        "next_offset": offset + len(page) if truncated else None,
+    }
+
+
 @app.get("/api/clusters/{cluster_id}")
-def cluster(cluster_id: str):
+def cluster(
+    cluster_id: str,
+    limit: int | None = Query(None, ge=1, le=CAMERAS_MAX_LIMIT),
+    offset: int = Query(0, ge=0),
+):
     meta = state.cluster_meta.get(cluster_id)
     if not meta:
         raise HTTPException(404, f"unknown cluster {cluster_id}")
-    cams = [state.camera_public(c) for c in state.cameras.values() if c["cluster"] == cluster_id]
+    selected = sorted(
+        (c for c in state.cameras.values() if c["cluster"] == cluster_id),
+        key=lambda c: str(c["id"]),
+    )
+    page, page_meta = _paginate(selected, limit, offset)
+    cams = [state.camera_public(c) for c in page]
     stats = state.replay.get("clusters", {}).get(cluster_id, {})
-    return {**meta, **stats, "cameras": cams}
+    payload = {**meta, **stats, "cameras": cams, **page_meta}
+    payload["camera_total"] = page_meta["total"]
+    return payload
 
 
 @app.get("/api/cameras")
 def cameras(
     cluster: str | None = None,
     q: str | None = None,
-    limit: int | None = Query(None, ge=1, le=200),
+    limit: int | None = Query(None, ge=1, le=CAMERAS_MAX_LIMIT),
+    offset: int = Query(0, ge=0),
+    bbox: str | None = Query(None, description="min_lon,min_lat,max_lon,max_lat viewport filter"),
+    map_only: bool = Query(False, description="only cameras with coordinates"),
 ):
     selected = [
         c
@@ -136,11 +197,23 @@ def cameras(
                 str(c.get(key) or "") for key in ("id", "name", "city", "cluster", "operator")
             ).lower()
         ]
-    total = len(selected)
-    if limit:
-        selected = selected[:limit]
-    items = [state.camera_public(c) for c in selected]
-    return {"cameras": items, "count": len(items), "total": total}
+    parsed_bbox = _parse_bbox(bbox)
+    if parsed_bbox:
+        selected = [c for c in selected if _in_bbox(c, parsed_bbox)]
+    if map_only:
+        selected = [c for c in selected if _in_bbox(c, (-180.0, -90.0, 180.0, 90.0))]
+    selected.sort(key=lambda c: str(c["id"]))
+    page, page_meta = _paginate(selected, limit, offset)
+    items = [state.camera_public(c) for c in page]
+    return {
+        "cameras": items,
+        "count": len(items),
+        "total": page_meta["total"],
+        "offset": page_meta["offset"],
+        "limit": page_meta["limit"],
+        "truncated": page_meta["truncated"],
+        "next_offset": page_meta["next_offset"],
+    }
 
 
 @app.get("/api/overview")

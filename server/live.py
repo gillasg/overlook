@@ -399,6 +399,22 @@ class LiveDotTracker:
         frame = self.latest_frame(camera_id)
         return bool(frame and time.time() - float(frame.get("fetched_at") or 0) <= ttl_s)
 
+    def fresh_ids(self, ttl_s: float = LIVE_FRAME_TTL_S) -> set[str]:
+        """Camera ids holding a frame younger than ``ttl_s``, in one lock pass.
+
+        Used by the overview tally so a 19k-camera registry does not take a lock
+        per camera; the per-camera view still uses ``has_frame``.
+        """
+        if not self.enabled:
+            return set()
+        now = time.time()
+        with self._lock:
+            return {
+                cid
+                for cid, frame in self._frames.items()
+                if now - float(frame.get("fetched_at") or 0) <= ttl_s
+            }
+
     # ----------------------------------------------------------------- tracks
     def snapshot(self, cluster: str | None = None) -> list[dict]:
         if not self.enabled:

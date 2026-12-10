@@ -17,8 +17,23 @@ const getJSON = (path) => requestJSON(path);
 export const api = {
   health: () => getJSON("/api/health"),
   clusters: () => getJSON("/api/clusters"),
-  cluster: (id) => getJSON(`/api/clusters/${id}`),
+  cluster: (id, { limit = null, offset = 0 } = {}) => {
+    const params = new URLSearchParams();
+    if (limit != null) params.set("limit", String(limit));
+    if (offset) params.set("offset", String(offset));
+    const qs = params.toString();
+    return getJSON(`/api/clusters/${encodeURIComponent(id)}${qs ? `?${qs}` : ""}`);
+  },
   cameras: (cluster) => getJSON(`/api/cameras${cluster ? `?cluster=${encodeURIComponent(cluster)}` : ""}`),
+  camerasPage: ({ cluster = null, q = null, limit = null, offset = 0, bbox = null } = {}) => {
+    const params = new URLSearchParams();
+    if (cluster) params.set("cluster", cluster);
+    if (q) params.set("q", q);
+    if (limit != null) params.set("limit", String(limit));
+    if (offset) params.set("offset", String(offset));
+    if (bbox) params.set("bbox", bbox);
+    return getJSON(`/api/cameras?${params.toString()}`);
+  },
   camerasSearch: (q, limit = 8) =>
     getJSON(`/api/cameras?q=${encodeURIComponent(q)}&limit=${limit}`),
   tracks: (cluster) => getJSON(`/api/tracks?cluster=${encodeURIComponent(cluster)}`),

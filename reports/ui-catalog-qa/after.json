@@ -1,0 +1,73 @@
+{
+  "/api/overview": {
+    "p50_ms": 40.6,
+    "p95_ms": 44.0,
+    "bytes": 9673,
+    "camera_total": 19598,
+    "count": null,
+    "total": null,
+    "limit": null,
+    "truncated": null
+  },
+  "/api/cameras": {
+    "p50_ms": 163.0,
+    "p95_ms": 282.9,
+    "bytes": 1097054,
+    "camera_total": null,
+    "count": 1000,
+    "total": 19598,
+    "limit": 1000,
+    "truncated": true
+  },
+  "/api/cameras?limit=1000": {
+    "p50_ms": 164.3,
+    "p95_ms": 455.8,
+    "bytes": 1097054,
+    "camera_total": null,
+    "count": 1000,
+    "total": 19598,
+    "limit": 1000,
+    "truncated": true
+  },
+  "/api/cameras?q=Broadway&limit=8": {
+    "p50_ms": 51.9,
+    "p95_ms": 84.6,
+    "bytes": 8663,
+    "camera_total": null,
+    "count": 8,
+    "total": 74,
+    "limit": 8,
+    "truncated": true
+  },
+  "/api/clusters/florida?limit=1000": {
+    "p50_ms": 170.9,
+    "p95_ms": 203.8,
+    "bytes": 1006879,
+    "camera_total": 3669,
+    "count": null,
+    "total": 3669,
+    "limit": 1000,
+    "truncated": true
+  },
+  "/api/clusters/netherlands_rws": {
+    "p50_ms": 19.5,
+    "p95_ms": 77.1,
+    "bytes": 24987,
+    "camera_total": 24,
+    "count": null,
+    "total": 24,
+    "limit": null,
+    "truncated": false
+  },
+  "/api/tracks?cluster=florida": {
+    "p50_ms": 2.1,
+    "p95_ms": 2.3,
+    "bytes": 310,
+    "camera_total": null,
+    "count": null,
+    "total": null,
+    "limit": null,
+    "truncated": null
+  },
+  "rss_after": "VmRSS:\t 1012592 kB"
+}

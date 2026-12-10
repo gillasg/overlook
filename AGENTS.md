@@ -71,7 +71,9 @@ Use the `OVERLOOK_` prefix. Legacy `SAMARITAN_` variables stay a silent fallback
   `anomaly.py` owns rolling baselines.
 - `server/` only reads `data/` and the in-memory `RadarState`; `frames.py` resolves
   cached/live frames, `search.py` owns filtering/ordering, `alerts.py` owns rules,
-  `anomaly.py` samples the live overlay every 5 s.
+  `anomaly.py` samples the live overlay every 5 s. `camera_catalog.py` is the single
+  runtime loader for `data/camera_catalog.jsonl` (validation, dedupe, cluster meta);
+  every catalogue row it admits must be served by `/api/cameras`.
 - `web/` is dependency-light vanilla JS + MapLibre from CDN; no build step. Keep panels
   inside `localhost`, keyboard shortcuts documented, and every feed/trajectory badge
   explicit.

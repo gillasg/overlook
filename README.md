@@ -30,6 +30,43 @@ feeds and exact probe reasons (TfL, Windy, Singapore, TripCheck, WSDOT, FDOT, Tx
 National Highways, Hong Kong TD, Taiwan MOTC, DriveBC, Finland Digitraffic and more) are
 listed in [`docs/feed-registry.md`](docs/feed-registry.md).
 
+## Served camera catalogue
+
+`data/camera_catalog.jsonl` is the merged, live-probed regional catalogue (19,552 rows
+on 2026-12-10: DriveBC, Caltrans D10/D11/D12, Florida 511, New York 511, Minnesota,
+Colorado, Norway, Spain DGT, Taiwan Highway Bureau/Freeway, Queensland, NSW, Hong Kong,
+Finland, Netherlands, Lyon and Singapore). At startup `server/camera_catalog.py`
+validates every row, dedupes it against the config clusters and the keyless global
+catalogue (camera id, media URL, rounded lat/lon + normalised name) and merges it into
+the running registry. No row is counted without being served.
+
+**Status pill / advertised count.** The pill states `/api/overview → camera_total`,
+which equals `sum(status_counts)` and the number of cameras `/api/cameras` can return:
+
+```
+"cams" pill = camera_total = len(registry)
+            = config clusters + keyless global catalogue + file catalogue (deduped)
+```
+
+`catalog_total` is the raw JSONL row count and `catalog_served` is every validated row
+(a row that dedupes onto an already-served camera still counts as served).
+`/api/overview.catalog` carries the loader report: `rows`, `loaded`, `skipped`,
+per-reason counts, `matched_existing`, `with_coordinates`/`without_coordinates` and
+`elapsed_ms`. Rows failing schema, media-URL, verified-live or coordinate checks are
+skipped and counted by reason; nothing is silently dropped.
+
+**Pagination thresholds.** `/api/cameras` and `/api/clusters/{id}` return the whole set
+when it is at most 1,000 cameras; above that they page at 1,000 and report `total`,
+`offset`, `limit`, `truncated` and `next_offset` (`limit` caps at 5,000). `/api/cameras`
+also accepts a `bbox=min_lon,min_lat,max_lon,max_lat` viewport filter and `map_only=true`.
+The UI paints a city's first 1,000 cameras and streams the remaining pages up to 5,000;
+the world view draws one aggregated beacon per cluster, so 19.5k dots are never rendered.
+
+**No-coordinate rows.** A validated row without `lat`/`lon` stays searchable in
+`/api/cameras` with `has_coordinates: false`, shows "no coordinates · search only" in
+the command palette, and is excluded from map beacons. Set
+`OVERLOOK_CAMERA_CATALOG=0` to run the small config-only registry (pytest does).
+
 ## Phase 3 — federation, trajectories, search and anomalies
 
 - **City / cluster switcher.** The top bar is generated from `/api/clusters`, groups
