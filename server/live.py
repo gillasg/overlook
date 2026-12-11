@@ -292,14 +292,17 @@ class LiveDotTracker:
                 try:
                     from pipeline.four_model import PoseByteTracker
 
-                    pose_tracker = PoseByteTracker(device="cpu", imgsz=640, conf=0.25)
+                    # No explicit device: PoseByteTracker defaults to
+                    # OVERLOOK_POSE_DEVICE or the preferred accelerator
+                    # (cuda > mps > cpu; verified MPS-clean on the MacBook).
+                    pose_tracker = PoseByteTracker(imgsz=640, conf=0.25)
                     self._four_resolved["stage1_pose"] = pose_tracker.resolved_weights
                     self._shared_embedders()
                 except Exception as exc:  # noqa: BLE001 - fall back to the legacy detector
                     self._four_blocker = f"pose tracker unavailable, legacy detector in use: {str(exc)[:200]}"
                     pose_tracker = None
             if pose_tracker is None:
-                tracker = YoloByteTracker(device="cpu", imgsz=640, conf=0.25)
+                tracker = YoloByteTracker(imgsz=640, conf=0.25)
             H = camera_from_config(cam)
             while not self._stop.is_set():
                 try:

@@ -25,7 +25,7 @@ import numpy as np
 
 from envutil import env
 
-from .detector import COCO_NAMES, KEEP_CLASSES
+from .detector import COCO_NAMES, KEEP_CLASSES, _preferred_device
 from .track_events import SCHEMA, TrackEvent, TrackEventStream, VlmTrigger, cosine
 
 # --------------------------------------------------------------------------
@@ -115,7 +115,7 @@ class PoseByteTracker:
         log: Callable[[str], None] | None = None,
     ):
         self.log = log or (lambda msg: print(msg, flush=True))
-        self.device = device or env("POSE_DEVICE", "cpu") or "cpu"
+        self.device = device or env("POSE_DEVICE") or _preferred_device()
         self.imgsz = imgsz
         self.conf = conf
         self.iou = iou

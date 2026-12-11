@@ -19,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     clusters = ["all", *load_config()["clusters"].keys()]
     ap = argparse.ArgumentParser(description="Detect, track, project and index real frames.")
     ap.add_argument("--cluster", default="all", choices=clusters)
-    ap.add_argument("--device", default=None, help="cpu or cuda (default: auto)")
+    ap.add_argument("--device", default=None, help="cpu, cuda or mps (default: auto)")
     ap.add_argument("--max-tracks", type=int, default=60, help="max tracks kept per camera")
     ap.add_argument("--samples", default=None, help="sample directory (default data/samples)")
     ap.add_argument("--output", default=None, help="replay JSON path")

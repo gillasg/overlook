@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lattice action entry point (Oracle side). Registered in Lattice's
+# ACTION_SCRIPTS as overlook-start / overlook-stop / overlook-status with
+# the fixed argv [this script, start|stop|status]; it only forwards over
+# ssh to the MacBook-side control script, which owns the server process.
+# No shell string ever comes from a manifest. The Mac-side `status` prints
+# one JSON line {"running": bool, "pid": ..., "port": ..., "healthy": ...}
+# that Lattice parses strictly for the remote-service toggle.
+set -eu
+exec ssh -o BatchMode=yes -o ConnectTimeout=5 macbook \
+  /Users/angad/projects/overlook/scripts/mac-overlook-control.sh "$@"

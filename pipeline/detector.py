@@ -54,7 +54,7 @@ class YoloByteTracker:
         from ultralytics import YOLO
 
         self.weights = weights or env("YOLO_WEIGHTS", DEFAULT_WEIGHTS) or DEFAULT_WEIGHTS
-        self.device = device or ("cuda" if _cuda_available() else "cpu")
+        self.device = device or _preferred_device()
         self.imgsz = imgsz
         self.conf = conf
         self.iou = iou
@@ -100,3 +100,22 @@ def _cuda_available() -> bool:
         return torch.cuda.is_available()
     except Exception:  # noqa: BLE001
         return False
+
+
+def _preferred_device() -> str:
+    """Best available accelerator: CUDA, then Apple Silicon MPS, then CPU.
+
+    Verified on the MacBook (torch 2.15.0 / ultralytics 8.4.234): the
+    yolo26n-pose predict/track path runs entirely on MPS with no CPU
+    fallback ops (it also completes with PYTORCH_ENABLE_MPS_FALLBACK=0).
+    """
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return "cuda"
+        if torch.backends.mps.is_available():
+            return "mps"
+    except Exception:  # noqa: BLE001
+        pass
+    return "cpu"

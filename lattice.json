@@ -1,20 +1,22 @@
 {
   "id": "overlook",
   "name": "Overlook",
-  "url": "http://{host}:8085",
+  "url": "http://127.0.0.1:8085/",
   "web_port": 8085,
-  "systemd_units": ["overlook.service"],
+  "direct_open": true,
+  "health_url": null,
+  "systemd_units": [],
+  "service_remote": {
+    "kind": "remote",
+    "host": "macbook",
+    "status": "overlook-status",
+    "start": "overlook-start",
+    "stop": "overlook-stop"
+  },
   "process_patterns": ["overlook"],
   "colab_session_prefixes": ["overlook"],
-  "metrics_endpoint": "http://127.0.0.1:8085/api/health",
+  "metrics_endpoint": null,
   "status_file": null,
-  "safe_actions": ["start", "restart", "stop"],
-  "actions": [
-    {
-      "id": "start",
-      "label": "Start",
-      "kind": "systemd-start",
-      "unit": "overlook.service"
-    }
-  ]
+  "safe_actions": ["start", "stop"],
+  "actions": []
 }
