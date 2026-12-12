@@ -1,0 +1,2760 @@
+{
+ "schemaVersion": 1,
+ "synthetic": true,
+ "label": "Synthetic demo replay \u2014 generated fixtures, not live cameras",
+ "author": "Angad Gill",
+ "floor": {
+  "id": "floor-1",
+  "name": "Level 1",
+  "width_m": 36,
+  "height_m": 24,
+  "units": "m"
+ },
+ "timeline": {
+  "start_label": "09:00",
+  "duration_s": 3600,
+  "step_s": 120
+ },
+ "cameras": [
+  {
+   "id": "cam-entry",
+   "name": "Entrance",
+   "x": 2,
+   "y": 12,
+   "fov_deg": 80,
+   "heading_deg": 90,
+   "range_m": 16
+  },
+  {
+   "id": "cam-lobby",
+   "name": "Lobby",
+   "x": 6,
+   "y": 3,
+   "fov_deg": 75,
+   "heading_deg": 180,
+   "range_m": 13
+  },
+  {
+   "id": "cam-concourse-n",
+   "name": "Concourse North",
+   "x": 18,
+   "y": 3,
+   "fov_deg": 70,
+   "heading_deg": 170,
+   "range_m": 15
+  },
+  {
+   "id": "cam-concourse-s",
+   "name": "Concourse South",
+   "x": 18,
+   "y": 21,
+   "fov_deg": 70,
+   "heading_deg": 350,
+   "range_m": 15
+  },
+  {
+   "id": "cam-atrium",
+   "name": "Atrium",
+   "x": 33,
+   "y": 12,
+   "fov_deg": 90,
+   "heading_deg": 270,
+   "range_m": 18
+  },
+  {
+   "id": "cam-east",
+   "name": "East Desk",
+   "x": 30,
+   "y": 20,
+   "fov_deg": 60,
+   "heading_deg": 270,
+   "range_m": 12
+  }
+ ],
+ "zones": [
+  {
+   "id": "zone-lobby",
+   "name": "Lobby",
+   "polygon": [
+    [
+     0,
+     8
+    ],
+    [
+     12,
+     8
+    ],
+    [
+     12,
+     16
+    ],
+    [
+     0,
+     16
+    ]
+   ],
+   "measured": true
+  },
+  {
+   "id": "zone-concourse-n",
+   "name": "Concourse North",
+   "polygon": [
+    [
+     12,
+     0
+    ],
+    [
+     26,
+     0
+    ],
+    [
+     26,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "measured": true
+  },
+  {
+   "id": "zone-concourse-s",
+   "name": "Concourse South",
+   "polygon": [
+    [
+     12,
+     12
+    ],
+    [
+     26,
+     12
+    ],
+    [
+     26,
+     24
+    ],
+    [
+     12,
+     24
+    ]
+   ],
+   "measured": true
+  },
+  {
+   "id": "zone-atrium",
+   "name": "Atrium",
+   "polygon": [
+    [
+     26,
+     6
+    ],
+    [
+     36,
+     6
+    ],
+    [
+     36,
+     18
+    ],
+    [
+     26,
+     18
+    ]
+   ],
+   "measured": true
+  },
+  {
+   "id": "zone-service",
+   "name": "Service corridor",
+   "polygon": [
+    [
+     26,
+     18
+    ],
+    [
+     36,
+     18
+    ],
+    [
+     36,
+     24
+    ],
+    [
+     26,
+     24
+    ]
+   ],
+   "measured": false
+  },
+  {
+   "id": "zone-loading",
+   "name": "Loading bay",
+   "polygon": [
+    [
+     0,
+     16
+    ],
+    [
+     12,
+     16
+    ],
+    [
+     12,
+     24
+    ],
+    [
+     0,
+     24
+    ]
+   ],
+   "measured": false
+  }
+ ],
+ "detections": [
+  {
+   "track_id": "p1",
+   "camera_id": "cam-lobby",
+   "t": 0,
+   "x": 1,
+   "y": 12,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 120,
+   "x": 2.4,
+   "y": 12.0,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 240,
+   "x": 3.8,
+   "y": 12.0,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 360,
+   "x": 5.2,
+   "y": 12.0,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 480,
+   "x": 6.6,
+   "y": 12.0,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 600,
+   "x": 8.0,
+   "y": 12.0,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 720,
+   "x": 9.0,
+   "y": 11.6,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 840,
+   "x": 10.0,
+   "y": 11.2,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 960,
+   "x": 11.0,
+   "y": 10.8,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 1080,
+   "x": 12.0,
+   "y": 10.4,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 1200,
+   "x": 13.0,
+   "y": 10.0,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 1320,
+   "x": 14.4,
+   "y": 9.6,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 1440,
+   "x": 15.8,
+   "y": 9.2,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 1560,
+   "x": 17.2,
+   "y": 8.8,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 1680,
+   "x": 18.6,
+   "y": 8.4,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 1800,
+   "x": 20.0,
+   "y": 8.0,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 1920,
+   "x": 20.8,
+   "y": 9.2,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 2040,
+   "x": 21.6,
+   "y": 10.4,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 2160,
+   "x": 22.4,
+   "y": 11.6,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 2280,
+   "x": 23.2,
+   "y": 12.8,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 2400,
+   "x": 24.0,
+   "y": 14.0,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 2520,
+   "x": 25.2,
+   "y": 13.6,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 2640,
+   "x": 26.4,
+   "y": 13.2,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 2760,
+   "x": 27.6,
+   "y": 12.8,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-atrium",
+   "t": 2880,
+   "x": 28.8,
+   "y": 12.4,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "x": 30.0,
+   "y": 12.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-atrium",
+   "t": 3120,
+   "x": 30.8,
+   "y": 12.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-atrium",
+   "t": 3240,
+   "x": 31.6,
+   "y": 12.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-atrium",
+   "t": 3360,
+   "x": 32.4,
+   "y": 12.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-atrium",
+   "t": 3480,
+   "x": 33.2,
+   "y": 12.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p1",
+   "camera_id": "cam-atrium",
+   "t": 3600,
+   "x": 34.0,
+   "y": 12.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-lobby",
+   "t": 0,
+   "x": 3,
+   "y": 14,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-lobby",
+   "t": 120,
+   "x": 3.69,
+   "y": 13.83,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 240,
+   "x": 4.37,
+   "y": 13.66,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 360,
+   "x": 5.06,
+   "y": 13.49,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 480,
+   "x": 5.74,
+   "y": 13.31,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 600,
+   "x": 6.43,
+   "y": 13.14,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 720,
+   "x": 7.11,
+   "y": 13.06,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 840,
+   "x": 7.8,
+   "y": 13.4,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 960,
+   "x": 8.49,
+   "y": 13.74,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1080,
+   "x": 9.17,
+   "y": 14.09,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1200,
+   "x": 9.86,
+   "y": 14.43,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1320,
+   "x": 10.54,
+   "y": 14.77,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1440,
+   "x": 10.95,
+   "y": 14.75,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1560,
+   "x": 10.8,
+   "y": 14.0,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1680,
+   "x": 10.65,
+   "y": 13.25,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1800,
+   "x": 10.5,
+   "y": 12.5,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1920,
+   "x": 10.35,
+   "y": 11.75,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 2040,
+   "x": 10.2,
+   "y": 11.0,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 2160,
+   "x": 10.05,
+   "y": 10.25,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 2280,
+   "x": 9.43,
+   "y": 10.23,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 2400,
+   "x": 8.57,
+   "y": 10.57,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 2520,
+   "x": 7.71,
+   "y": 10.91,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 2640,
+   "x": 6.86,
+   "y": 11.26,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 2760,
+   "x": 6.0,
+   "y": 11.6,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 2880,
+   "x": 5.14,
+   "y": 11.94,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 3000,
+   "x": 4.71,
+   "y": 12.14,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 3120,
+   "x": 4.37,
+   "y": 12.31,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 3240,
+   "x": 4.03,
+   "y": 12.49,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 3360,
+   "x": 3.69,
+   "y": 12.66,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 3480,
+   "x": 3.34,
+   "y": 12.83,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p2",
+   "camera_id": "cam-lobby",
+   "t": 3600,
+   "x": 3.0,
+   "y": 13.0,
+   "zone_id": "zone-lobby",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 0,
+   "x": 30,
+   "y": 10,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 120,
+   "x": 30.05,
+   "y": 10.04,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 240,
+   "x": 30.1,
+   "y": 10.08,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 360,
+   "x": 30.15,
+   "y": 10.12,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 480,
+   "x": 30.2,
+   "y": 10.16,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 600,
+   "x": 30.25,
+   "y": 10.2,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 720,
+   "x": 30.3,
+   "y": 10.24,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 840,
+   "x": 30.35,
+   "y": 10.28,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 960,
+   "x": 30.4,
+   "y": 10.32,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1080,
+   "x": 30.45,
+   "y": 10.36,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1200,
+   "x": 30.5,
+   "y": 10.4,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1320,
+   "x": 30.47,
+   "y": 10.34,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1440,
+   "x": 30.44,
+   "y": 10.28,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1560,
+   "x": 30.41,
+   "y": 10.22,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1680,
+   "x": 30.38,
+   "y": 10.16,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1800,
+   "x": 30.35,
+   "y": 10.1,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1920,
+   "x": 30.32,
+   "y": 10.04,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 2040,
+   "x": 30.29,
+   "y": 9.98,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 2160,
+   "x": 30.26,
+   "y": 9.92,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 2280,
+   "x": 30.23,
+   "y": 9.86,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 2400,
+   "x": 30.2,
+   "y": 9.8,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 2520,
+   "x": 30.22,
+   "y": 9.84,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 2640,
+   "x": 30.24,
+   "y": 9.88,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 2760,
+   "x": 30.26,
+   "y": 9.92,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 2880,
+   "x": 30.28,
+   "y": 9.96,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "x": 30.3,
+   "y": 10.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 3120,
+   "x": 30.32,
+   "y": 10.04,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 3240,
+   "x": 30.34,
+   "y": 10.08,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 3360,
+   "x": 30.36,
+   "y": 10.12,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 3480,
+   "x": 30.38,
+   "y": 10.16,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 3600,
+   "x": 30.4,
+   "y": 10.2,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-atrium",
+   "t": 0,
+   "x": 20,
+   "y": 22,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-atrium",
+   "t": 120,
+   "x": 20.0,
+   "y": 21.2,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-atrium",
+   "t": 240,
+   "x": 20.0,
+   "y": 20.4,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-atrium",
+   "t": 360,
+   "x": 20.0,
+   "y": 19.6,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-atrium",
+   "t": 480,
+   "x": 20.0,
+   "y": 18.8,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-atrium",
+   "t": 600,
+   "x": 20.0,
+   "y": 18.0,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 720,
+   "x": 20.0,
+   "y": 17.2,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 840,
+   "x": 20.0,
+   "y": 16.4,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 960,
+   "x": 19.93,
+   "y": 15.53,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1080,
+   "x": 19.8,
+   "y": 14.6,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1200,
+   "x": 19.67,
+   "y": 13.67,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1320,
+   "x": 19.53,
+   "y": 12.73,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1440,
+   "x": 19.4,
+   "y": 11.8,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1560,
+   "x": 19.27,
+   "y": 10.87,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1680,
+   "x": 19.13,
+   "y": 9.93,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1800,
+   "x": 19.0,
+   "y": 9.0,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1920,
+   "x": 18.87,
+   "y": 8.47,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 2040,
+   "x": 18.73,
+   "y": 7.93,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 2160,
+   "x": 18.6,
+   "y": 7.4,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 2280,
+   "x": 18.47,
+   "y": 6.87,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 2400,
+   "x": 18.33,
+   "y": 6.33,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 2520,
+   "x": 18.2,
+   "y": 5.8,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 2640,
+   "x": 18.07,
+   "y": 5.27,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 2760,
+   "x": 18.0,
+   "y": 4.87,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 2880,
+   "x": 18.0,
+   "y": 4.6,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 3000,
+   "x": 18.0,
+   "y": 4.33,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 3120,
+   "x": 18.0,
+   "y": 4.07,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 3240,
+   "x": 18.0,
+   "y": 3.8,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 3360,
+   "x": 18.0,
+   "y": 3.53,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 3480,
+   "x": 18.0,
+   "y": 3.27,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 3600,
+   "x": 18.0,
+   "y": 3.0,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 0,
+   "x": 21.5,
+   "y": 22,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 120,
+   "x": 21.5,
+   "y": 21.2,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 240,
+   "x": 21.5,
+   "y": 20.4,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 360,
+   "x": 21.5,
+   "y": 19.6,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 480,
+   "x": 21.5,
+   "y": 18.8,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 600,
+   "x": 21.5,
+   "y": 18.0,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 720,
+   "x": 21.5,
+   "y": 17.2,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 840,
+   "x": 21.5,
+   "y": 16.4,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 960,
+   "x": 21.43,
+   "y": 15.53,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1080,
+   "x": 21.3,
+   "y": 14.6,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1200,
+   "x": 21.17,
+   "y": 13.67,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1320,
+   "x": 21.03,
+   "y": 12.73,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1440,
+   "x": 20.9,
+   "y": 11.8,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1560,
+   "x": 20.77,
+   "y": 10.87,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1680,
+   "x": 20.63,
+   "y": 9.93,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1800,
+   "x": 20.5,
+   "y": 9.0,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1920,
+   "x": 20.37,
+   "y": 8.47,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 2040,
+   "x": 20.23,
+   "y": 7.93,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 2160,
+   "x": 20.1,
+   "y": 7.4,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 2280,
+   "x": 19.97,
+   "y": 6.87,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 2400,
+   "x": 19.83,
+   "y": 6.33,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 2520,
+   "x": 19.7,
+   "y": 5.8,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 2640,
+   "x": 19.57,
+   "y": 5.27,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 2760,
+   "x": 19.5,
+   "y": 4.87,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 2880,
+   "x": 19.5,
+   "y": 4.6,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "x": 19.5,
+   "y": 4.33,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 3120,
+   "x": 19.5,
+   "y": 4.07,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 3240,
+   "x": 19.5,
+   "y": 3.8,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 3360,
+   "x": 19.5,
+   "y": 3.53,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 3480,
+   "x": 19.5,
+   "y": 3.27,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 3600,
+   "x": 19.5,
+   "y": 3.0,
+   "zone_id": "zone-concourse-n",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 0,
+   "x": 28,
+   "y": 15,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 120,
+   "x": 28.04,
+   "y": 14.96,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 240,
+   "x": 28.08,
+   "y": 14.92,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 360,
+   "x": 28.12,
+   "y": 14.88,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 480,
+   "x": 28.16,
+   "y": 14.84,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 600,
+   "x": 28.2,
+   "y": 14.8,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 720,
+   "x": 28.24,
+   "y": 14.76,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 840,
+   "x": 28.28,
+   "y": 14.72,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 960,
+   "x": 28.32,
+   "y": 14.68,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1080,
+   "x": 28.36,
+   "y": 14.64,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1200,
+   "x": 28.4,
+   "y": 14.6,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1320,
+   "x": 28.44,
+   "y": 14.56,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1440,
+   "x": 28.48,
+   "y": 14.52,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1560,
+   "x": 28.53,
+   "y": 14.4,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1680,
+   "x": 28.6,
+   "y": 14.2,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1800,
+   "x": 28.67,
+   "y": 14.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1920,
+   "x": 28.73,
+   "y": 13.8,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 2040,
+   "x": 28.8,
+   "y": 13.6,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 2160,
+   "x": 28.87,
+   "y": 13.4,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 2280,
+   "x": 28.93,
+   "y": 13.2,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 2400,
+   "x": 29.0,
+   "y": 13.0,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 2520,
+   "x": 28.95,
+   "y": 12.95,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 2640,
+   "x": 28.9,
+   "y": 12.9,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 2760,
+   "x": 28.85,
+   "y": 12.85,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 2880,
+   "x": 28.8,
+   "y": 12.8,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "x": 28.75,
+   "y": 12.75,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 3120,
+   "x": 28.7,
+   "y": 12.7,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 3240,
+   "x": 28.65,
+   "y": 12.65,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 3360,
+   "x": 28.6,
+   "y": 12.6,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 3480,
+   "x": 28.55,
+   "y": 12.55,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 3600,
+   "x": 28.5,
+   "y": 12.5,
+   "zone_id": "zone-atrium",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-entry",
+   "t": 0,
+   "x": 14,
+   "y": 20,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-entry",
+   "t": 120,
+   "x": 14.44,
+   "y": 19.89,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-entry",
+   "t": 240,
+   "x": 14.87,
+   "y": 19.78,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-entry",
+   "t": 360,
+   "x": 15.31,
+   "y": 19.67,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-entry",
+   "t": 480,
+   "x": 15.75,
+   "y": 19.56,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-concourse-s",
+   "t": 600,
+   "x": 16.18,
+   "y": 19.45,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-concourse-s",
+   "t": 720,
+   "x": 16.62,
+   "y": 19.35,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-concourse-s",
+   "t": 840,
+   "x": 17.05,
+   "y": 19.24,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-concourse-s",
+   "t": 960,
+   "x": 17.49,
+   "y": 19.13,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-concourse-s",
+   "t": 1080,
+   "x": 17.93,
+   "y": 19.02,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-concourse-s",
+   "t": 1200,
+   "x": 18.36,
+   "y": 19.09,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-concourse-s",
+   "t": 1320,
+   "x": 18.8,
+   "y": 19.2,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 1440,
+   "x": 19.24,
+   "y": 19.31,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 1560,
+   "x": 19.67,
+   "y": 19.42,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 1680,
+   "x": 20.11,
+   "y": 19.53,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 1800,
+   "x": 20.55,
+   "y": 19.64,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 1920,
+   "x": 20.98,
+   "y": 19.75,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 2040,
+   "x": 21.42,
+   "y": 19.85,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 2160,
+   "x": 21.85,
+   "y": 19.96,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 2280,
+   "x": 22.17,
+   "y": 19.94,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 2400,
+   "x": 22.43,
+   "y": 19.86,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 2520,
+   "x": 22.69,
+   "y": 19.77,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 2640,
+   "x": 22.94,
+   "y": 19.69,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 2760,
+   "x": 23.2,
+   "y": 19.6,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 2880,
+   "x": 23.46,
+   "y": 19.51,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "x": 23.71,
+   "y": 19.43,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 3120,
+   "x": 23.97,
+   "y": 19.34,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 3240,
+   "x": 24.23,
+   "y": 19.26,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 3360,
+   "x": 24.49,
+   "y": 19.17,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 3480,
+   "x": 24.74,
+   "y": 19.09,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  },
+  {
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 3600,
+   "x": 25.0,
+   "y": 19.0,
+   "zone_id": "zone-concourse-s",
+   "label": "person"
+  }
+ ],
+ "headcounts": {
+  "zone-lobby": [
+   {
+    "t": 0,
+    "count": 2
+   },
+   {
+    "t": 300,
+    "count": 2
+   },
+   {
+    "t": 600,
+    "count": 2
+   },
+   {
+    "t": 900,
+    "count": 2
+   },
+   {
+    "t": 1200,
+    "count": 1
+   },
+   {
+    "t": 1500,
+    "count": 1
+   },
+   {
+    "t": 1800,
+    "count": 1
+   },
+   {
+    "t": 2100,
+    "count": 1
+   },
+   {
+    "t": 2400,
+    "count": 1
+   },
+   {
+    "t": 2700,
+    "count": 1
+   },
+   {
+    "t": 3000,
+    "count": 1
+   },
+   {
+    "t": 3300,
+    "count": 1
+   },
+   {
+    "t": 3600,
+    "count": 1
+   }
+  ],
+  "zone-concourse-n": [
+   {
+    "t": 0,
+    "count": 0
+   },
+   {
+    "t": 300,
+    "count": 0
+   },
+   {
+    "t": 600,
+    "count": 0
+   },
+   {
+    "t": 900,
+    "count": 0
+   },
+   {
+    "t": 1200,
+    "count": 1
+   },
+   {
+    "t": 1500,
+    "count": 3
+   },
+   {
+    "t": 1800,
+    "count": 3
+   },
+   {
+    "t": 2100,
+    "count": 3
+   },
+   {
+    "t": 2400,
+    "count": 2
+   },
+   {
+    "t": 2700,
+    "count": 2
+   },
+   {
+    "t": 3000,
+    "count": 2
+   },
+   {
+    "t": 3300,
+    "count": 2
+   },
+   {
+    "t": 3600,
+    "count": 2
+   }
+  ],
+  "zone-concourse-s": [
+   {
+    "t": 0,
+    "count": 3
+   },
+   {
+    "t": 300,
+    "count": 3
+   },
+   {
+    "t": 600,
+    "count": 3
+   },
+   {
+    "t": 900,
+    "count": 3
+   },
+   {
+    "t": 1200,
+    "count": 3
+   },
+   {
+    "t": 1500,
+    "count": 1
+   },
+   {
+    "t": 1800,
+    "count": 1
+   },
+   {
+    "t": 2100,
+    "count": 1
+   },
+   {
+    "t": 2400,
+    "count": 2
+   },
+   {
+    "t": 2700,
+    "count": 1
+   },
+   {
+    "t": 3000,
+    "count": 1
+   },
+   {
+    "t": 3300,
+    "count": 1
+   },
+   {
+    "t": 3600,
+    "count": 1
+   }
+  ],
+  "zone-atrium": [
+   {
+    "t": 0,
+    "count": 2
+   },
+   {
+    "t": 300,
+    "count": 2
+   },
+   {
+    "t": 600,
+    "count": 2
+   },
+   {
+    "t": 900,
+    "count": 2
+   },
+   {
+    "t": 1200,
+    "count": 2
+   },
+   {
+    "t": 1500,
+    "count": 2
+   },
+   {
+    "t": 1800,
+    "count": 2
+   },
+   {
+    "t": 2100,
+    "count": 2
+   },
+   {
+    "t": 2400,
+    "count": 2
+   },
+   {
+    "t": 2700,
+    "count": 3
+   },
+   {
+    "t": 3000,
+    "count": 3
+   },
+   {
+    "t": 3300,
+    "count": 3
+   },
+   {
+    "t": 3600,
+    "count": 3
+   }
+  ],
+  "zone-service": [
+   {
+    "t": 0,
+    "count": null
+   },
+   {
+    "t": 300,
+    "count": null
+   },
+   {
+    "t": 600,
+    "count": null
+   },
+   {
+    "t": 900,
+    "count": null
+   },
+   {
+    "t": 1200,
+    "count": null
+   },
+   {
+    "t": 1500,
+    "count": null
+   },
+   {
+    "t": 1800,
+    "count": null
+   },
+   {
+    "t": 2100,
+    "count": null
+   },
+   {
+    "t": 2400,
+    "count": null
+   },
+   {
+    "t": 2700,
+    "count": null
+   },
+   {
+    "t": 3000,
+    "count": null
+   },
+   {
+    "t": 3300,
+    "count": null
+   },
+   {
+    "t": 3600,
+    "count": null
+   }
+  ],
+  "zone-loading": [
+   {
+    "t": 0,
+    "count": null
+   },
+   {
+    "t": 300,
+    "count": null
+   },
+   {
+    "t": 600,
+    "count": null
+   },
+   {
+    "t": 900,
+    "count": null
+   },
+   {
+    "t": 1200,
+    "count": null
+   },
+   {
+    "t": 1500,
+    "count": null
+   },
+   {
+    "t": 1800,
+    "count": null
+   },
+   {
+    "t": 2100,
+    "count": null
+   },
+   {
+    "t": 2400,
+    "count": null
+   },
+   {
+    "t": 2700,
+    "count": null
+   },
+   {
+    "t": 3000,
+    "count": null
+   },
+   {
+    "t": 3300,
+    "count": null
+   },
+   {
+    "t": 3600,
+    "count": null
+   }
+  ]
+ },
+ "searchIndex": [
+  {
+   "id": "search-p1-600",
+   "track_id": "p1",
+   "camera_id": "cam-entry",
+   "t": 600,
+   "zone_id": "zone-lobby",
+   "label": "person",
+   "description": "person in red jacket walking east through the lobby and concourse"
+  },
+  {
+   "id": "search-p1-1800",
+   "track_id": "p1",
+   "camera_id": "cam-concourse-n",
+   "t": 1800,
+   "zone_id": "zone-concourse-n",
+   "label": "person",
+   "description": "person in red jacket walking east through the lobby and concourse"
+  },
+  {
+   "id": "search-p1-3000",
+   "track_id": "p1",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "zone_id": "zone-atrium",
+   "label": "person",
+   "description": "person in red jacket walking east through the lobby and concourse"
+  },
+  {
+   "id": "search-p2-600",
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 600,
+   "zone_id": "zone-lobby",
+   "label": "person",
+   "description": "person carrying a cardboard box near the entrance"
+  },
+  {
+   "id": "search-p2-1800",
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 1800,
+   "zone_id": "zone-lobby",
+   "label": "person",
+   "description": "person carrying a cardboard box near the entrance"
+  },
+  {
+   "id": "search-p2-3000",
+   "track_id": "p2",
+   "camera_id": "cam-entry",
+   "t": 3000,
+   "zone_id": "zone-lobby",
+   "label": "person",
+   "description": "person carrying a cardboard box near the entrance"
+  },
+  {
+   "id": "search-p3-600",
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 600,
+   "zone_id": "zone-atrium",
+   "label": "person",
+   "description": "person standing still at the east desk"
+  },
+  {
+   "id": "search-p3-1800",
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 1800,
+   "zone_id": "zone-atrium",
+   "label": "person",
+   "description": "person standing still at the east desk"
+  },
+  {
+   "id": "search-p3-3000",
+   "track_id": "p3",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "zone_id": "zone-atrium",
+   "label": "person",
+   "description": "person standing still at the east desk"
+  },
+  {
+   "id": "search-p4-600",
+   "track_id": "p4",
+   "camera_id": "cam-atrium",
+   "t": 600,
+   "zone_id": "zone-concourse-s",
+   "label": "person",
+   "description": "person walking north in the concourse"
+  },
+  {
+   "id": "search-p4-1800",
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 1800,
+   "zone_id": "zone-concourse-n",
+   "label": "person",
+   "description": "person walking north in the concourse"
+  },
+  {
+   "id": "search-p4-3000",
+   "track_id": "p4",
+   "camera_id": "cam-concourse-n",
+   "t": 3000,
+   "zone_id": "zone-concourse-n",
+   "label": "person",
+   "description": "person walking north in the concourse"
+  },
+  {
+   "id": "search-p5-600",
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 600,
+   "zone_id": "zone-concourse-s",
+   "label": "person",
+   "description": "person walking north in the concourse beside a colleague"
+  },
+  {
+   "id": "search-p5-1800",
+   "track_id": "p5",
+   "camera_id": "cam-concourse-n",
+   "t": 1800,
+   "zone_id": "zone-concourse-n",
+   "label": "person",
+   "description": "person walking north in the concourse beside a colleague"
+  },
+  {
+   "id": "search-p5-3000",
+   "track_id": "p5",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "zone_id": "zone-concourse-n",
+   "label": "person",
+   "description": "person walking north in the concourse beside a colleague"
+  },
+  {
+   "id": "search-p6-600",
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 600,
+   "zone_id": "zone-atrium",
+   "label": "person",
+   "description": "person in a blue top standing near the atrium seats"
+  },
+  {
+   "id": "search-p6-1800",
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 1800,
+   "zone_id": "zone-atrium",
+   "label": "person",
+   "description": "person in a blue top standing near the atrium seats"
+  },
+  {
+   "id": "search-p6-3000",
+   "track_id": "p6",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "zone_id": "zone-atrium",
+   "label": "person",
+   "description": "person in a blue top standing near the atrium seats"
+  },
+  {
+   "id": "search-p7-600",
+   "track_id": "p7",
+   "camera_id": "cam-concourse-s",
+   "t": 600,
+   "zone_id": "zone-concourse-s",
+   "label": "person",
+   "description": "person carrying a bag crossing the south concourse"
+  },
+  {
+   "id": "search-p7-1800",
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 1800,
+   "zone_id": "zone-concourse-s",
+   "label": "person",
+   "description": "person carrying a bag crossing the south concourse"
+  },
+  {
+   "id": "search-p7-3000",
+   "track_id": "p7",
+   "camera_id": "cam-atrium",
+   "t": 3000,
+   "zone_id": "zone-concourse-s",
+   "label": "person",
+   "description": "person carrying a bag crossing the south concourse"
+  }
+ ],
+ "reid": {
+  "threshold": 0.72,
+  "candidates": [
+   {
+    "from_track": "p1",
+    "to_track": "p2",
+    "similarity": 0.58,
+    "decision": "abstained",
+    "reason": "below the calibrated threshold \u2014 different clothing colour"
+   },
+   {
+    "from_track": "p4",
+    "to_track": "p5",
+    "similarity": 0.81,
+    "decision": "matched",
+    "reason": "above threshold with a consistent walking pace"
+   },
+   {
+    "from_track": "p2",
+    "to_track": "p6",
+    "similarity": 0.63,
+    "decision": "abstained",
+    "reason": "below the calibrated threshold \u2014 carried box occludes the torso"
+   }
+  ]
+ },
+ "opsReport15m": {
+  "window_label": "09:45\u201310:00",
+  "generated_from": "synthetic demo replay",
+  "zones": [
+   {
+    "zone_id": "zone-lobby",
+    "name": "Lobby",
+    "peak": 1,
+    "mean": 1.0
+   },
+   {
+    "zone_id": "zone-concourse-n",
+    "name": "Concourse North",
+    "peak": 2,
+    "mean": 2.0
+   },
+   {
+    "zone_id": "zone-concourse-s",
+    "name": "Concourse South",
+    "peak": 1,
+    "mean": 1.0
+   },
+   {
+    "zone_id": "zone-atrium",
+    "name": "Atrium",
+    "peak": 3,
+    "mean": 3.0
+   },
+   {
+    "zone_id": "zone-service",
+    "name": "Service corridor",
+    "peak": null,
+    "mean": null,
+    "note": "Not measured"
+   },
+   {
+    "zone_id": "zone-loading",
+    "name": "Loading bay",
+    "peak": null,
+    "mean": null,
+    "note": "Not measured"
+   }
+  ],
+  "highlights": [
+   "Atrium stayed busy through the final quarter hour.",
+   "Service corridor and loading bay remain not measured \u2014 no counts are reported for them."
+  ]
+ }
+}

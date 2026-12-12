@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet" />
   <link rel="stylesheet" href="/css/app.css" />
+  <link rel="stylesheet" href="/css/indoor.css" />
 </head>
 <body data-level="1">
   <div id="map" aria-label="Map of public cameras"></div>
@@ -32,6 +33,11 @@
       <div class="palette is-hidden" id="palette" role="listbox"></div>
     </form>
     <div class="actions">
+      <div class="mode-toggle" role="group" aria-label="Console mode">
+        <button type="button" id="mode-ops" class="is-active" aria-pressed="true" title="Outdoor map operations">Operations</button>
+        <span class="mode-sep" aria-hidden="true">|</span>
+        <button type="button" id="mode-security" aria-pressed="false" title="Indoor spatial security console">Security</button>
+      </div>
       <button class="status-pill" id="status-pill" title="Cameras in the catalogue and armed tripwires — click to manage tripwires">
         <span class="status-cams"><span id="status-cams">—</span> cams</span>
         <span class="status-sep">·</span>
@@ -108,6 +114,85 @@
       <div id="alert-events"></div>
     </div>
   </aside>
+
+  <!-- Indoor spatial ops console (Security mode). Outdoor MapLibre stays the Operations mode. -->
+  <section id="indoor-panel" class="indoor is-hidden" aria-label="Indoor spatial operations console">
+    <aside class="indoor-rail indoor-left" aria-label="Floor, zones and cameras">
+      <div class="indoor-rail-head">
+        <h2 id="indoor-floor-name">Level 1</h2>
+        <span class="indoor-pill" id="indoor-source-pill">Replay</span>
+      </div>
+      <p class="indoor-note" id="indoor-source">Loading indoor replay…</p>
+      <div class="indoor-cam-count">
+        <span class="indoor-dot-live" aria-hidden="true"></span>
+        <span><b id="indoor-cam-live">0</b> live cameras</span>
+        <span class="muted">/ <span id="indoor-cam-total">0</span> total</span>
+      </div>
+      <h3 class="indoor-rail-title">Zones</h3>
+      <div id="indoor-zone-list" class="indoor-zone-list" role="listbox" aria-label="Zones"></div>
+      <h3 class="indoor-rail-title">Cameras</h3>
+      <div id="indoor-cam-list" class="indoor-cam-list"></div>
+      <p class="indoor-note">Thumbnails are blurred. This console does not identify faces.</p>
+    </aside>
+
+    <main class="indoor-centre">
+      <div class="indoor-centre-head">
+        <div class="indoor-view-toggle" role="group" aria-label="Centre view">
+          <button type="button" id="indoor-view-plan" class="is-active" aria-pressed="true">Floor Plan (m)</button>
+          <button type="button" id="indoor-view-wall" aria-pressed="false">Live Wall</button>
+        </div>
+        <span class="indoor-selected muted" id="indoor-selected">Whole floor</span>
+      </div>
+      <div class="indoor-plan-wrap" id="indoor-plan-wrap">
+        <svg id="indoor-plan" role="img" aria-label="Floor plan in metres with camera coverage and tracked people"></svg>
+      </div>
+      <div id="indoor-wall" class="indoor-wall is-hidden" aria-label="Camera wall"></div>
+      <div class="indoor-legend" aria-hidden="true">
+        <span><i class="lg lg-cone"></i>Camera view cone</span>
+        <span><i class="lg lg-person"></i>Tracked person</span>
+        <span><i class="lg lg-zone"></i>Measured zone</span>
+        <span><i class="lg lg-blind"></i>Not measured (no camera)</span>
+      </div>
+      <div class="indoor-timeline">
+        <button type="button" class="btn btn-small" id="indoor-play" aria-pressed="false" title="Play replay at 1x (1 minute of footage per second)">▶ Play 1×</button>
+        <button type="button" class="btn btn-small" id="indoor-reset" title="Reset replay to the start">Reset</button>
+        <input type="range" id="indoor-scrub" min="0" max="3600" step="10" value="1500" aria-label="Hourly replay timeline" />
+        <span class="mono indoor-clock" id="indoor-clock">09:25</span>
+      </div>
+    </main>
+
+    <aside class="indoor-rail indoor-right" aria-label="Headcount, search and reports">
+      <div class="indoor-headcount">
+        <div>
+          <div class="indoor-headcount-num" id="indoor-headcount">0</div>
+          <div class="indoor-headcount-label">people in measured zones</div>
+        </div>
+        <span class="indoor-pill">REPLAY</span>
+      </div>
+
+      <h3 class="indoor-rail-title">Headcount by zone</h3>
+      <div id="indoor-zone-stats"></div>
+      <div class="indoor-blind" id="indoor-blind-box">
+        <div class="indoor-blind-title">Blind zones — no camera coverage</div>
+        <div id="indoor-blind-list"></div>
+        <p class="indoor-note">Shown as “Not measured”, never as zero.</p>
+      </div>
+
+      <h3 class="indoor-rail-title">Footage search <span class="muted">(plain English)</span></h3>
+      <form id="indoor-search-form" autocomplete="off" role="search">
+        <input id="indoor-search-input" type="search" placeholder="person in red jacket carrying a box…" aria-label="Search footage in plain English" />
+        <button type="submit" class="btn btn-small">Search</button>
+      </form>
+      <div class="indoor-chips" id="indoor-chips" aria-label="Example searches"></div>
+      <div id="indoor-search-results" class="indoor-search-results"></div>
+
+      <h3 class="indoor-rail-title">Cross-camera Re-ID <span class="muted">(calibrated abstention)</span></h3>
+      <div id="indoor-reid"></div>
+
+      <button type="button" class="btn indoor-report-btn" id="indoor-report-btn" aria-expanded="false" aria-controls="indoor-report">15-minute ops report</button>
+      <section id="indoor-report" class="indoor-report is-hidden" aria-label="15 minute operations report"></section>
+    </aside>
+  </section>
 
   <div class="toast" id="toast" role="status"></div>
 

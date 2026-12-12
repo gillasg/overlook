@@ -8,6 +8,7 @@ import { AlertFeed } from "./alerts.js";
 import { RadarMap } from "./map.js";
 import { deleteRuleOptimistic, withoutPending } from "./rules_store.js";
 import { CameraViewer, shortTrackId } from "./viewer.js";
+import { initIndoor } from "./indoor.js";
 import { TrackSocket } from "./ws.js";
 import {
   $, classGroup, cropUrl, escapeHtml, fmtTime, relativeAge, sourcePill, sparkline,
@@ -1193,6 +1194,7 @@ function bind() {
 
 async function boot() {
   bind();
+  initIndoor();
   setLevel(1);
   updateStatusPill();
   syncViewButtons();

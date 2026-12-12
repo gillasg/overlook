@@ -19,6 +19,7 @@ from pipeline.gemini_decision import GeminiDecisionClient, anomaly_prompt
 
 from . import frames
 from .alerts import alerts
+from .indoor import load_indoor_payload
 from .gpu_batch import router as gpu_batch_router
 from .state import state
 from .views import byo, camera_timeline, overview
@@ -103,6 +104,16 @@ class TriageIn(BaseModel):
 @app.get("/api/health")
 def health():
     return state.health()
+
+
+@app.get("/api/indoor")
+def indoor_replay():
+    """Indoor metre-space replay payload for the Security console.
+
+    Reads ``data/indoor_demo/indoor.json`` when present (the real replay
+    artifact), otherwise the bundled synthetic demo under ``web/``.
+    """
+    return load_indoor_payload(DATA_DIR / "indoor_demo" / "indoor.json", WEB_DIR / "indoor-demo.json")
 
 
 @app.get("/api/clusters")
