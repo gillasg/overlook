@@ -109,9 +109,9 @@ body[data-mode="security"] .topbar { background: #0d1014; }
   display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; align-content: start;
 }
 .indoor-wall.is-hidden { display: none; }
-.indoor-tile { border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden; background: var(--surface-2); text-align: left; padding: 0; color: var(--text); }
+.indoor-tile { display: flex; flex-direction: column; border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden; background: var(--surface-2); text-align: left; padding: 0; color: var(--text); }
 .indoor-tile:hover, .indoor-tile.is-selected { border-color: rgba(56, 214, 232, 0.55); }
-.indoor-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #07090c; }
+.indoor-thumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #07090c; flex: none; }
 .indoor-thumb .frame {
   position: absolute; inset: 0;
   background:
