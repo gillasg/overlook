@@ -35,7 +35,7 @@ echo "session: $SESSION  job timeout: ${JOB_TIMEOUT_S}s  CU cap: $CU_CAP"
 echo "-- checking Colab accounts (free assignment required)"
 pick=""
 for acct in default default; do
-  if [ -f "/home/dev/secure/colab-accounts/${acct}.json" ]; then
+  if [ -f "${HOME}/secure/colab-accounts/${acct}.json" ]; then
     echo "account $acct (this host):"
     usage_line "$acct"
     if [ -z "$pick" ] && [ "$(active_of "$acct")" = "0" ]; then pick="$acct"; fi

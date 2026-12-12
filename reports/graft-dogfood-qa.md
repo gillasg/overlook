@@ -18,7 +18,7 @@ cameras serve real detections/embeddings instead of sample tracks only.
   non-pose, no embeddings) on the 2 NYC DOT cameras.
 - No SQLite store existed; live state was in-memory only.
 
-### Changes (all inside `/home/dev/code/overlook/`)
+### Changes (all inside this repo)
 
 | File | Change |
 |---|---|
@@ -43,7 +43,7 @@ they are **never** presented as measurements (`provenance="mock"`,
   and DINOv3 checkpoints are not present (DINOv3 is gated).
 - Contabo (`ssh vps`, checked first per offload order): 6 vCPUs, no GPU,
   no torch CUDA.
-- MacBook (`ssh angad@macbook`, checked second): no torch CUDA available
+- MacBook (`ssh macbook`, checked second): no torch CUDA available
   to the system python.
 
 So real GPU inference could not run in this batch. The pipeline is wired
