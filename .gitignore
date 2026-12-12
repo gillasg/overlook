@@ -25,3 +25,4 @@ data/track_events.db
 data/track_events.db-wal
 data/track_events.db-shm
 data/gpu_burst/
+data/indoor_demo/raw/

@@ -1,0 +1,710 @@
+{
+  "site_id": "wildtrack_plaza",
+  "generated_at_s": null,
+  "window_start_s": 0.0,
+  "window_end_s": 900.0,
+  "window_minutes": 15.0,
+  "bucket_s": 60.0,
+  "data_span_s": [
+    0.0,
+    199.5
+  ],
+  "zones": [
+    {
+      "zone_id": "zone-north",
+      "name": "North plaza",
+      "measured": true,
+      "coverage_status": "measured",
+      "polygon_m": [
+        [
+          0,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          0,
+          12
+        ]
+      ],
+      "camera_ids": [
+        "wildtrack-cam1",
+        "wildtrack-cam2",
+        "wildtrack-cam6",
+        "wildtrack-cam7"
+      ],
+      "buckets": [
+        {
+          "t_start_s": 0.0,
+          "t_end_s": 60.0,
+          "count": 18,
+          "status": "measured",
+          "display": "18"
+        },
+        {
+          "t_start_s": 60.0,
+          "t_end_s": 120.0,
+          "count": 14,
+          "status": "measured",
+          "display": "14"
+        },
+        {
+          "t_start_s": 120.0,
+          "t_end_s": 180.0,
+          "count": 10,
+          "status": "measured",
+          "display": "10"
+        },
+        {
+          "t_start_s": 180.0,
+          "t_end_s": 240.0,
+          "count": 5,
+          "status": "measured",
+          "display": "5"
+        },
+        {
+          "t_start_s": 240.0,
+          "t_end_s": 300.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 300.0,
+          "t_end_s": 360.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 360.0,
+          "t_end_s": 420.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 420.0,
+          "t_end_s": 480.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 480.0,
+          "t_end_s": 540.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 540.0,
+          "t_end_s": 600.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 600.0,
+          "t_end_s": 660.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 660.0,
+          "t_end_s": 720.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 720.0,
+          "t_end_s": 780.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 780.0,
+          "t_end_s": 840.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 840.0,
+          "t_end_s": 900.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        }
+      ],
+      "peak_occupancy": 18,
+      "mean_occupancy_measured_buckets": 11.75,
+      "entries": 140,
+      "exits": 20,
+      "entries_exits_status": "derived_from_track_transitions"
+    },
+    {
+      "zone_id": "zone-centre",
+      "name": "Centre crossing",
+      "measured": true,
+      "coverage_status": "measured",
+      "polygon_m": [
+        [
+          0,
+          12
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          12,
+          24
+        ],
+        [
+          0,
+          24
+        ]
+      ],
+      "camera_ids": [
+        "wildtrack-cam1",
+        "wildtrack-cam2",
+        "wildtrack-cam3",
+        "wildtrack-cam4",
+        "wildtrack-cam5",
+        "wildtrack-cam6",
+        "wildtrack-cam7"
+      ],
+      "buckets": [
+        {
+          "t_start_s": 0.0,
+          "t_end_s": 60.0,
+          "count": 17,
+          "status": "measured",
+          "display": "17"
+        },
+        {
+          "t_start_s": 60.0,
+          "t_end_s": 120.0,
+          "count": 21,
+          "status": "measured",
+          "display": "21"
+        },
+        {
+          "t_start_s": 120.0,
+          "t_end_s": 180.0,
+          "count": 17,
+          "status": "measured",
+          "display": "17"
+        },
+        {
+          "t_start_s": 180.0,
+          "t_end_s": 240.0,
+          "count": 23,
+          "status": "measured",
+          "display": "23"
+        },
+        {
+          "t_start_s": 240.0,
+          "t_end_s": 300.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 300.0,
+          "t_end_s": 360.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 360.0,
+          "t_end_s": 420.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 420.0,
+          "t_end_s": 480.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 480.0,
+          "t_end_s": 540.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 540.0,
+          "t_end_s": 600.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 600.0,
+          "t_end_s": 660.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 660.0,
+          "t_end_s": 720.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 720.0,
+          "t_end_s": 780.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 780.0,
+          "t_end_s": 840.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 840.0,
+          "t_end_s": 900.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        }
+      ],
+      "peak_occupancy": 23,
+      "mean_occupancy_measured_buckets": 19.5,
+      "entries": 31,
+      "exits": 177,
+      "entries_exits_status": "derived_from_track_transitions"
+    },
+    {
+      "zone_id": "zone-south-east",
+      "name": "South-east plaza",
+      "measured": true,
+      "coverage_status": "measured",
+      "polygon_m": [
+        [
+          4,
+          24
+        ],
+        [
+          12,
+          24
+        ],
+        [
+          12,
+          36
+        ],
+        [
+          4,
+          36
+        ]
+      ],
+      "camera_ids": [
+        "wildtrack-cam1",
+        "wildtrack-cam2",
+        "wildtrack-cam3",
+        "wildtrack-cam4",
+        "wildtrack-cam5",
+        "wildtrack-cam6",
+        "wildtrack-cam7"
+      ],
+      "buckets": [
+        {
+          "t_start_s": 0.0,
+          "t_end_s": 60.0,
+          "count": 9,
+          "status": "measured",
+          "display": "9"
+        },
+        {
+          "t_start_s": 60.0,
+          "t_end_s": 120.0,
+          "count": 13,
+          "status": "measured",
+          "display": "13"
+        },
+        {
+          "t_start_s": 120.0,
+          "t_end_s": 180.0,
+          "count": 7,
+          "status": "measured",
+          "display": "7"
+        },
+        {
+          "t_start_s": 180.0,
+          "t_end_s": 240.0,
+          "count": 7,
+          "status": "measured",
+          "display": "7"
+        },
+        {
+          "t_start_s": 240.0,
+          "t_end_s": 300.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 300.0,
+          "t_end_s": 360.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 360.0,
+          "t_end_s": 420.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 420.0,
+          "t_end_s": 480.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 480.0,
+          "t_end_s": 540.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 540.0,
+          "t_end_s": 600.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 600.0,
+          "t_end_s": 660.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 660.0,
+          "t_end_s": 720.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 720.0,
+          "t_end_s": 780.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 780.0,
+          "t_end_s": 840.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        },
+        {
+          "t_start_s": 840.0,
+          "t_end_s": 900.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "outside_replay_span"
+        }
+      ],
+      "peak_occupancy": 13,
+      "mean_occupancy_measured_buckets": 9.0,
+      "entries": 27,
+      "exits": 20,
+      "entries_exits_status": "derived_from_track_transitions"
+    },
+    {
+      "zone_id": "zone-south-west-blind",
+      "name": "South-west service corner",
+      "measured": false,
+      "coverage_status": "not_measured",
+      "polygon_m": [
+        [
+          0,
+          24
+        ],
+        [
+          4,
+          24
+        ],
+        [
+          4,
+          36
+        ],
+        [
+          0,
+          36
+        ]
+      ],
+      "camera_ids": [
+        "wildtrack-cam1",
+        "wildtrack-cam2",
+        "wildtrack-cam3",
+        "wildtrack-cam4",
+        "wildtrack-cam6",
+        "wildtrack-cam7"
+      ],
+      "buckets": [
+        {
+          "t_start_s": 0.0,
+          "t_end_s": 60.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 60.0,
+          "t_end_s": 120.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 120.0,
+          "t_end_s": 180.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 180.0,
+          "t_end_s": 240.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 240.0,
+          "t_end_s": 300.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 300.0,
+          "t_end_s": 360.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 360.0,
+          "t_end_s": 420.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 420.0,
+          "t_end_s": 480.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 480.0,
+          "t_end_s": 540.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 540.0,
+          "t_end_s": 600.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 600.0,
+          "t_end_s": 660.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 660.0,
+          "t_end_s": 720.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 720.0,
+          "t_end_s": 780.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 780.0,
+          "t_end_s": 840.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        },
+        {
+          "t_start_s": 840.0,
+          "t_end_s": 900.0,
+          "count": null,
+          "status": "not_measured",
+          "display": "Not measured",
+          "reason": "zone_not_monitored"
+        }
+      ],
+      "peak_occupancy": null,
+      "mean_occupancy_measured_buckets": null,
+      "entries": null,
+      "exits": null,
+      "entries_exits_status": "not_measured"
+    }
+  ],
+  "cameras": [
+    {
+      "camera_id": "wildtrack-cam1",
+      "name": "Wildtrack camera 1 (CVLab1)",
+      "status_at_window_end": "up",
+      "up_s": 900.0,
+      "down_s": 0.0,
+      "down_intervals_s": []
+    },
+    {
+      "camera_id": "wildtrack-cam2",
+      "name": "Wildtrack camera 2 (CVLab2)",
+      "status_at_window_end": "up",
+      "up_s": 900.0,
+      "down_s": 0.0,
+      "down_intervals_s": []
+    },
+    {
+      "camera_id": "wildtrack-cam3",
+      "name": "Wildtrack camera 3 (CVLab3)",
+      "status_at_window_end": "up",
+      "up_s": 900.0,
+      "down_s": 0.0,
+      "down_intervals_s": []
+    },
+    {
+      "camera_id": "wildtrack-cam4",
+      "name": "Wildtrack camera 4 (CVLab4)",
+      "status_at_window_end": "up",
+      "up_s": 900.0,
+      "down_s": 0.0,
+      "down_intervals_s": []
+    },
+    {
+      "camera_id": "wildtrack-cam5",
+      "name": "Wildtrack camera 5 (IDIAP1)",
+      "status_at_window_end": "up",
+      "up_s": 900.0,
+      "down_s": 0.0,
+      "down_intervals_s": []
+    },
+    {
+      "camera_id": "wildtrack-cam6",
+      "name": "Wildtrack camera 6 (IDIAP2)",
+      "status_at_window_end": "up",
+      "up_s": 900.0,
+      "down_s": 0.0,
+      "down_intervals_s": []
+    },
+    {
+      "camera_id": "wildtrack-cam7",
+      "name": "Wildtrack camera 7 (IDIAP3)",
+      "status_at_window_end": "up",
+      "up_s": 900.0,
+      "down_s": 0.0,
+      "down_intervals_s": []
+    }
+  ],
+  "totals": {
+    "zones_measured": 3,
+    "zones_not_measured": 1,
+    "peak_occupancy_measured_zones": 23,
+    "entries_measured_zones": 198,
+    "exits_measured_zones": 217,
+    "cameras_up": 7,
+    "cameras_with_downtime": 0
+  },
+  "notes": [
+    "Bucket counts are the maximum simultaneous (instantaneous) headcount inside the zone polygon over observation instants in the bucket.",
+    "Entries/exits count boundary transitions between consecutive observations of the same track.",
+    "Not measured buckets are null by design and are never zero-filled."
+  ]
+}

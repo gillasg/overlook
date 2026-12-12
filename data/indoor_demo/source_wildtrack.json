@@ -1,0 +1,78 @@
+{
+  "dataset": "EPFL WILDTRACK (7 synchronized overlapping cameras, 1920x1080)",
+  "canonical_source": "https://www.epfl.ch/labs/cvlab/data/data-wildtrack/",
+  "epfl_zip_url": "http://documents.epfl.ch/groups/c/cv/cvlab-unit/www/data/Wildtrack/Wildtrack_dataset_full.zip",
+  "epfl_zip_bytes": 6807496358,
+  "mirror_used_for_partial_fetch": "https://huggingface.co/datasets/disl/my_dataset (identical file layout)",
+  "why_partial": "EPFL mirror probe from Contabo measured ~2.8 MB/s; fetching calibrations + all 400 annotation files + a frame subset avoids the full 6.8 GB zip.",
+  "downloaded_bytes_this_run_cached_or_fresh": 87382302,
+  "calibration_bytes": 4518,
+  "annotations_bytes": 12442599,
+  "annotations_files": 400,
+  "frames_bytes": 74935185,
+  "frame_ids_per_camera": [
+    "00000000",
+    "00000500",
+    "00001000",
+    "00001500"
+  ],
+  "licence": "Publicly available from EPFL CVLab; no licence text on the dataset page. Cite: Chavdarova et al., The WILDTRACK Multi-Camera Person Dataset, arXiv:1707.09299.",
+  "raw_location": "data/indoor_demo/raw/wildtrack/ (gitignored, never committed)",
+  "reprojection_rmse_px_vs_gt_bboxes": {
+    "wildtrack-cam1": 10.54,
+    "wildtrack-cam2": 13.68,
+    "wildtrack-cam3": 16.57,
+    "wildtrack-cam4": 26.46,
+    "wildtrack-cam5": 11.3,
+    "wildtrack-cam6": 5.5,
+    "wildtrack-cam7": 21.65
+  },
+  "detections": 9518,
+  "unique_persons": 313,
+  "duration_s": 199.5,
+  "thumbnails": {
+    "wildtrack-cam1": {
+      "path": "data/indoor_demo/thumbnails/wildtrack_plaza/wildtrack-cam1.jpg",
+      "source_frame": "00001000",
+      "heads_blurred_boxes": 24,
+      "bytes": 32277
+    },
+    "wildtrack-cam2": {
+      "path": "data/indoor_demo/thumbnails/wildtrack_plaza/wildtrack-cam2.jpg",
+      "source_frame": "00001000",
+      "heads_blurred_boxes": 26,
+      "bytes": 27695
+    },
+    "wildtrack-cam3": {
+      "path": "data/indoor_demo/thumbnails/wildtrack_plaza/wildtrack-cam3.jpg",
+      "source_frame": "00001000",
+      "heads_blurred_boxes": 22,
+      "bytes": 27233
+    },
+    "wildtrack-cam4": {
+      "path": "data/indoor_demo/thumbnails/wildtrack_plaza/wildtrack-cam4.jpg",
+      "source_frame": "00001000",
+      "heads_blurred_boxes": 10,
+      "bytes": 30579
+    },
+    "wildtrack-cam5": {
+      "path": "data/indoor_demo/thumbnails/wildtrack_plaza/wildtrack-cam5.jpg",
+      "source_frame": "00001000",
+      "heads_blurred_boxes": 9,
+      "bytes": 26476
+    },
+    "wildtrack-cam6": {
+      "path": "data/indoor_demo/thumbnails/wildtrack_plaza/wildtrack-cam6.jpg",
+      "source_frame": "00001000",
+      "heads_blurred_boxes": 31,
+      "bytes": 31122
+    },
+    "wildtrack-cam7": {
+      "path": "data/indoor_demo/thumbnails/wildtrack_plaza/wildtrack-cam7.jpg",
+      "source_frame": "00001000",
+      "heads_blurred_boxes": 11,
+      "bytes": 30781
+    }
+  },
+  "elapsed_s": 6.4
+}

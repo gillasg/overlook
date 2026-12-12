@@ -1,0 +1,335 @@
+{
+  "job": "colab_indoor_bench",
+  "wall_cap_s": 1500,
+  "torch": "2.14.1+cu130",
+  "cuda_available": true,
+  "gpu": "NVIDIA L4",
+  "source": {
+    "dataset": "EPFL WILDTRACK via Hugging Face mirror disl/my_dataset",
+    "frame_bytes_downloaded": 370671877,
+    "clip_encoder": "pyav-libx264",
+    "clip_files": [
+      {
+        "path": "/content/indoor_bench/clips/source_cam1.mp4",
+        "bytes": 295009
+      },
+      {
+        "path": "/content/indoor_bench/clips/source_cam2.mp4",
+        "bytes": 340694
+      },
+      {
+        "path": "/content/indoor_bench/clips/source_cam3.mp4",
+        "bytes": 346172
+      },
+      {
+        "path": "/content/indoor_bench/clips/source_cam4.mp4",
+        "bytes": 248716
+      },
+      {
+        "path": "/content/indoor_bench/clips/source_cam5.mp4",
+        "bytes": 302010
+      },
+      {
+        "path": "/content/indoor_bench/clips/source_cam6.mp4",
+        "bytes": 350405
+      },
+      {
+        "path": "/content/indoor_bench/clips/source_cam7.mp4",
+        "bytes": 156270
+      }
+    ],
+    "note": "30 streams = 7 source camera clips looped with per-stream offsets; each stream decodes FRAMES_PER_STREAM frames."
+  },
+  "nvdec": {
+    "available": false,
+    "note": "PyAV NVDEC probe failed: AttributeError: 'av.video.codeccontext.VideoCodecContext' object has no attribute 'hw_device_type' and no __dict__ for setting new attributes"
+  },
+  "decode_benchmark": {
+    "naive": {
+      "path": "naive_cpu_decode_sequential_batch1",
+      "streams": 30,
+      "frames_decoded_inferred": 1800,
+      "wall_s": 25.324,
+      "aggregate_fps": 71.079,
+      "per_stream_fps": 2.369,
+      "per_frame_latency_ms": 14.069,
+      "per_stream_wall_s_mean": 0.836,
+      "gpu": {
+        "samples": 48,
+        "mean_util_pct": 12.69,
+        "max_util_pct": 14.0,
+        "mean_mem_mib": 328.0
+      },
+      "edge_detection_bytes": 769266
+    },
+    "concurrent": {
+      "path": "cpu_decode_concurrent_microbatch_NVDEC_unavailable",
+      "streams": 30,
+      "frames_decoded_inferred": 1800,
+      "wall_s": 6.055,
+      "aggregate_fps": 297.27,
+      "per_stream_fps": 9.909,
+      "per_frame_latency_ms": 3.364,
+      "per_batch30_latency_ms_mean": 65.296,
+      "gpu": {
+        "samples": 11,
+        "mean_util_pct": 34.91,
+        "max_util_pct": 54.0,
+        "mean_mem_mib": 826.2
+      },
+      "edge_detection_bytes": 769659
+    },
+    "bandwidth": {
+      "raw_video_bytes_for_same_frames": 26378421,
+      "edge_detection_bytes_naive": 769266,
+      "edge_detection_bytes_concurrent": 769659,
+      "edge_pct_of_raw_concurrent": 2.9178,
+      "note": "Edge path ships only per-frame detection boxes (JSON). Cloud path would move the full replayed video bytes for the same decoded frames."
+    },
+    "speedup_aggregate_fps": 4.182
+  },
+  "reid": {
+    "available": true,
+    "embedder": "osnet-ain",
+    "device": "cuda",
+    "crops": 711,
+    "frames": [
+      100,
+      400,
+      700,
+      1000,
+      1300,
+      1600,
+      1900
+    ],
+    "positive_pairs": 1364,
+    "negative_pairs": 4092,
+    "thresholds": {
+      "tau_match": 0.6,
+      "tau_reject": 0.35
+    },
+    "result": {
+      "tau_match": 0.6,
+      "tau_reject": 0.35,
+      "n_pairs": 5456,
+      "tp": 1255,
+      "fp": 3539,
+      "fn_missed_or_abstained_positive": 109,
+      "abstained": 662,
+      "abstained_pct": 12.133,
+      "precision": 0.261786,
+      "recall": 0.920088,
+      "f1": 0.4076
+    },
+    "sweep": [
+      {
+        "tau_match": 0.3,
+        "precision": 0.25,
+        "recall": 1.0,
+        "abstained_pct": 0.0
+      },
+      {
+        "tau_match": 0.4,
+        "precision": 0.25,
+        "recall": 1.0,
+        "abstained_pct": 0.0
+      },
+      {
+        "tau_match": 0.5,
+        "precision": 0.250369,
+        "recall": 0.994135,
+        "abstained_pct": 0.733
+      },
+      {
+        "tau_match": 0.6,
+        "precision": 0.261786,
+        "recall": 0.920088,
+        "abstained_pct": 12.133
+      },
+      {
+        "tau_match": 0.7,
+        "precision": 0.31243,
+        "recall": 0.609971,
+        "abstained_pct": 51.136
+      },
+      {
+        "tau_match": 0.8,
+        "precision": 0.491189,
+        "recall": 0.16349,
+        "abstained_pct": 87.537
+      }
+    ],
+    "sample_candidates": [
+      {
+        "from_track": "person-186",
+        "to_track": "person-6",
+        "similarity": 0.651762,
+        "frame": 100,
+        "cameras": [
+          3,
+          2
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-563",
+        "to_track": "person-601",
+        "similarity": 0.687105,
+        "frame": 1000,
+        "cameras": [
+          3,
+          1
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-198",
+        "to_track": "person-198",
+        "similarity": 0.692948,
+        "frame": 1600,
+        "cameras": [
+          3,
+          6
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-83",
+        "to_track": "person-1168",
+        "similarity": 0.798585,
+        "frame": 1900,
+        "cameras": [
+          5,
+          7
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-196",
+        "to_track": "person-559",
+        "similarity": 0.71388,
+        "frame": 1900,
+        "cameras": [
+          1,
+          3
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-230",
+        "to_track": "person-230",
+        "similarity": 0.590138,
+        "frame": 1000,
+        "cameras": [
+          2,
+          6
+        ],
+        "decision": "abstained",
+        "reason": "below the calibrated match threshold \u2014 abstained, not a match"
+      },
+      {
+        "from_track": "person-189",
+        "to_track": "person-583",
+        "similarity": 0.624091,
+        "frame": 400,
+        "cameras": [
+          2,
+          3
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-196",
+        "to_track": "person-485",
+        "similarity": 0.79138,
+        "frame": 700,
+        "cameras": [
+          3,
+          5
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-80",
+        "to_track": "person-1174",
+        "similarity": 0.684276,
+        "frame": 1900,
+        "cameras": [
+          3,
+          5
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-56",
+        "to_track": "person-177",
+        "similarity": 0.722552,
+        "frame": 1000,
+        "cameras": [
+          6,
+          5
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-617",
+        "to_track": "person-617",
+        "similarity": 0.72854,
+        "frame": 1300,
+        "cameras": [
+          3,
+          5
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-592",
+        "to_track": "person-592",
+        "similarity": 0.858414,
+        "frame": 1300,
+        "cameras": [
+          1,
+          6
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-559",
+        "to_track": "person-294",
+        "similarity": 0.70995,
+        "frame": 700,
+        "cameras": [
+          6,
+          1
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      },
+      {
+        "from_track": "person-177",
+        "to_track": "person-177",
+        "similarity": 0.798887,
+        "frame": 1000,
+        "cameras": [
+          3,
+          5
+        ],
+        "decision": "matched",
+        "reason": "similarity at or above the calibrated match threshold"
+      }
+    ],
+    "note": "Crops are WILDTRACK ground-truth boxes; the head band is blurred before embedding. No face recognition. Positives = same person, same frame, different cameras; negatives = different persons, same frame, different cameras (seeded sample)."
+  },
+  "elapsed_s": 687.1
+}

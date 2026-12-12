@@ -19,6 +19,7 @@ from pipeline.gemini_decision import GeminiDecisionClient, anomaly_prompt
 
 from . import frames
 from .alerts import alerts
+from . import indoor as indoor_mod
 from .indoor import load_indoor_payload
 from .gpu_batch import router as gpu_batch_router
 from .state import state
@@ -114,6 +115,62 @@ def indoor_replay():
     artifact), otherwise the bundled synthetic demo under ``web/``.
     """
     return load_indoor_payload(DATA_DIR / "indoor_demo" / "indoor.json", WEB_DIR / "indoor-demo.json")
+
+
+def _indoor_payload_now():
+    return load_indoor_payload(DATA_DIR / "indoor_demo" / "indoor.json", WEB_DIR / "indoor-demo.json")
+
+
+@app.get("/api/indoor/sites")
+def indoor_sites_view():
+    """Calibrated indoor sites (metre floor plans) alongside the outdoor map."""
+    return indoor_mod.indoor_sites(_indoor_payload_now())
+
+
+@app.get("/api/indoor/plan")
+def indoor_plan_alias():
+    """Floor plan alias: cameras (metre x/y, FOV cones) and zone polygons."""
+    return indoor_mod.indoor_plan(_indoor_payload_now())
+
+
+@app.get("/api/indoor/people")
+def indoor_people_view(at_s: float = Query(0.0, ge=0)):
+    """Interpolated people positions (x_m/y_m) at a replay time in seconds."""
+    return indoor_mod.indoor_people(_indoor_payload_now(), at_s)
+
+
+@app.get("/api/indoor/zone-counts")
+def indoor_zone_counts_view(at_s: float = Query(0.0, ge=0)):
+    """Per-zone headcount at a replay time; unmeasured zones are null."""
+    return indoor_mod.indoor_zone_counts_at(_indoor_payload_now(), at_s)
+
+
+@app.get("/api/indoor/ops-report")
+def indoor_ops_report_view(
+    window_start_s: float = Query(0.0, ge=0),
+    window_minutes: float = Query(15.0, gt=0, le=1440),
+    bucket_s: float = Query(60.0, gt=0, le=3600),
+):
+    """15-minute ops report: headcounts per zone over time, entries/exits,
+    peak occupancy and camera up/down. Unmeasured zones stay null."""
+    return indoor_mod.indoor_ops_report(
+        _indoor_payload_now(),
+        window_start_s=window_start_s,
+        window_minutes=window_minutes,
+        bucket_s=bucket_s,
+    )
+
+
+@app.get("/api/indoor/thumbnail/{camera_id}")
+def indoor_thumbnail(camera_id: str):
+    """Blurred replay thumbnail for one indoor camera (404 when none exists)."""
+    site_id = (_indoor_payload_now().get("site") or {}).get("id") or "wildtrack_plaza"
+    safe_cam = "".join(ch for ch in camera_id if ch.isalnum() or ch in "-_")
+    safe_site = "".join(ch for ch in str(site_id) if ch.isalnum() or ch in "-_")
+    path = DATA_DIR / "indoor_demo" / "thumbnails" / safe_site / f"{safe_cam}.jpg"
+    if not path.exists():
+        raise HTTPException(404, f"no thumbnail for camera {camera_id}")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=300"})
 
 
 @app.get("/api/clusters")
