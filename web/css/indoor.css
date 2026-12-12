@@ -83,7 +83,7 @@ body[data-mode="security"] .topbar { background: #0d1014; }
 .indoor-cam-label { font: 600 0.85px var(--mono); fill: #cfe8ee; letter-spacing: 0.02em; }
 .indoor-zone-label { font: 600 0.95px var(--sans); fill: #b9f2d8; }
 .indoor-zone-label.is-blind { fill: var(--amber); font-family: var(--mono); font-size: 0.8px; letter-spacing: 0.08em; }
-.indoor-axis { font: 10px var(--mono); fill: #5d6875; }
+.indoor-axis { font-size: 0.55px; font-family: var(--mono); fill: #5d6875; }
 .indoor-person { fill: #0d1014; stroke: var(--emerald); stroke-width: 0.22; }
 .indoor-person-core { fill: #eafff5; }
 
