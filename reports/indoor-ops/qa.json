@@ -1,0 +1,108 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:8891",
+  "checks": {
+    "outdoor_default": {
+      "ok": true,
+      "detail": null
+    },
+    "mode_toggle_labels": {
+      "ok": true,
+      "detail": null
+    },
+    "fov_cones_rendered": {
+      "ok": true,
+      "detail": 6
+    },
+    "zone_polygons_rendered": {
+      "ok": true,
+      "detail": 6
+    },
+    "people_dots_rendered": {
+      "ok": true,
+      "detail": 7
+    },
+    "live_headcount_positive": {
+      "ok": true,
+      "detail": "7"
+    },
+    "blind_zones_not_measured": {
+      "ok": true,
+      "detail": "BLIND ZONES \u2014 NO CAMERA COVERAGE\nService corridor\nNot measured\nLoading bay\nNot measured\n\nShown as \u201cNot measured\u201d, never "
+    },
+    "synthetic_labelled": {
+      "ok": true,
+      "detail": null
+    },
+    "live_camera_count": {
+      "ok": true,
+      "detail": null
+    },
+    "play_advances_clock": {
+      "ok": true,
+      "detail": [
+        "09:25 \u00b7 T+25m / 60m",
+        "09:25 \u00b7 T+26m / 60m"
+      ]
+    },
+    "pause_holds_clock": {
+      "ok": true,
+      "detail": [
+        "09:26 \u00b7 T+26m / 60m",
+        "09:26 \u00b7 T+26m / 60m"
+      ]
+    },
+    "reset_returns_to_start": {
+      "ok": true,
+      "detail": "09:00 \u00b7 T+0m / 60m"
+    },
+    "live_wall_tiles": {
+      "ok": true,
+      "detail": 6
+    },
+    "thumbnails_blurred_note": {
+      "ok": true,
+      "detail": null
+    },
+    "search_chips_present": {
+      "ok": true,
+      "detail": null
+    },
+    "search_results_rendered": {
+      "ok": true,
+      "detail": 4
+    },
+    "reid_abstention_shown": {
+      "ok": true,
+      "detail": "Match only at similarity \u2265 0.72; below that the console abstains.\n\np1 \u2192 p2\nsim 0.58\nABSTAINED\nNot a match \u2014 below the calibrated threshold \u2014 different clothing "
+    },
+    "ops_report_15m_shown": {
+      "ok": true,
+      "detail": "Operations report \u2014 last 15 minutes\n09:45\u201310:00 \u00b7 synthetic demo replay\nLobby\npeak 1 \u00b7 avg 1\nConcourse North\npeak 2 \u00b7 avg 2\nConcourse South\npeak 1 \u00b7 avg 1\nAtriu"
+    },
+    "ops_report_blind_not_zero": {
+      "ok": true,
+      "detail": "Operations report \u2014 last 15 minutes\n09:45\u201310:00 \u00b7 synthetic demo replay\nLobby\npeak 1 \u00b7 avg 1\nConcourse North\npeak 2 \u00b7 avg 2\nConcourse South\npeak 1 \u00b7 avg 1\nAtrium\npeak 3 \u00b7 avg 3\nService corridor\nNot me"
+    },
+    "back_to_operations": {
+      "ok": true,
+      "detail": null
+    },
+    "no_page_errors": {
+      "ok": true,
+      "detail": []
+    },
+    "no_console_errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "failed": [],
+  "page_errors": [],
+  "console_errors": [],
+  "screenshots": [
+    "indoor-console.png",
+    "indoor-live-wall.png",
+    "indoor-report.png"
+  ]
+}
